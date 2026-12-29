@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { AppLogo } from './AppLogo';
+import { SupportContact } from './SupportContact';
 
 /**
  * Cadre des pages de connexion, design « forêt et ambre » (2026-11-19) : à
@@ -55,7 +56,10 @@ export function AuthFrame({ schoolName, children }: { schoolName?: string; child
         </ul>
       </aside>
       <main className="flex items-center justify-center px-4 py-10">
-        <div className="w-full max-w-sm">{children}</div>
+        <div className="w-full max-w-sm">
+          {children}
+          <SupportContact className="mt-5 text-center text-sm text-[color:var(--muted-foreground)]" />
+        </div>
       </main>
     </div>
   );

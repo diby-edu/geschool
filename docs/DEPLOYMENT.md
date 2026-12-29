@@ -407,6 +407,23 @@ copie se télécharge.
 
 Première copie réelle (27/10/2026) : 39 Mo, 30 s, 168 tables avec données (dont `auth.users`).
 
+Une baisse à 11 Mo début novembre est normale : les notes et appels de l'école de démonstration
+ont été supprimés le 31/10/2026 (base passée de 400 à 101 Mo).
+
+**Fichiers.** Les photos ne sont pas dans la base : elles sont copiées en même temps dans
+`geschool-AAAAMMJJ-HHMM-fichiers.tar.gz`. Si cette archive échoue, la sauvegarde est notée
+« échouée » même si la base, elle, est bien copiée.
+
+**Chiffrement.** Avec `BACKUP_ENCRYPTION_KEY` (créée par `scripts/sauvegardes-cle.ps1`), les deux
+fichiers portent en plus `.enc` et sont illisibles sans la clé. **La clé doit être gardée ailleurs
+que sur le serveur** : sans elle, la copie ne sert à rien. Les copies faites avant la clé restent en
+clair jusqu'à leur effacement. Pour déchiffrer :
+`node --env-file=<configuration> scripts/backup-decrypt.mjs <copie>.dump.enc <copie>.dump`
+
+**Essai de restauration.** `scripts/restore-test.sh <copie>.dump`, sur le serveur, restaure dans une
+base temporaire coupée du réseau, compare les comptes de lignes, puis efface tout. À refaire après
+chaque changement important, au moins une fois par trimestre.
+
 ### Restaurer — jamais d'un clic
 
 La base est **partagée** entre le poste de développement et la production : restaurer écrase

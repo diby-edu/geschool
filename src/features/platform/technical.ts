@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { filesArchiveOf } from '@/lib/backup-retention';
 import { createClient } from '@/lib/supabase/server';
 import { publicEnv, serverEnv } from '@/lib/env';
 import { smsBalance } from '@/features/sms/balance';
@@ -184,6 +185,8 @@ export type Backup = {
   error: string | null;
   /** Le fichier est-il encore sur le disque (les plus anciennes sont effacées) ? */
   onDisk: boolean;
+  /** L'archive des fichiers (photos…) faite avec cette copie, si elle est encore là. */
+  filesArchive: string | null;
 };
 
 export type ServerStatus = {
@@ -191,6 +194,7 @@ export type ServerStatus = {
   takenAt: string | null;
   backups: Backup[];
   backupsBytes: number;
+  backupsEncrypted: boolean;
   lights: { server: Light; processes: Light; site: Light; solver: Light; backup: Light };
 };
 
@@ -203,7 +207,7 @@ export const RESTARTS_WARN = 10;
 export async function getServerStatus(): Promise<ServerStatus> {
   await requireAdmin();
   const supabase = await createClient();
-  const { backupFilesOnDisk } = await import('@/services/db-backup');
+  const { backupFilesOnDisk, backupsEncrypted } = await import('@/services/db-backup');
   const [{ data: last }, { data: rows }, files] = await Promise.all([
     supabase.from('platform_metrics' as never).select('taken_at, data').order('taken_at', { ascending: false }).limit(1).maybeSingle(),
     supabase
@@ -223,6 +227,7 @@ export async function getServerStatus(): Promise<ServerStatus> {
   }[]).map((b) => ({
     id: b.id, startedAt: b.started_at, finishedAt: b.finished_at, status: b.status, trigger: b.trigger, fileName: b.file_name,
     sizeBytes: b.size_bytes, durationMs: b.duration_ms, error: b.error, onDisk: !!b.file_name && onDisk.has(b.file_name),
+    filesArchive: b.file_name && onDisk.has(filesArchiveOf(b.file_name)) ? filesArchiveOf(b.file_name) : null,
   }));
 
   const now = Date.now();
@@ -250,6 +255,7 @@ export async function getServerStatus(): Promise<ServerStatus> {
     takenAt,
     backups,
     backupsBytes: files.reduce((n, f) => n + f.size, 0),
+    backupsEncrypted: backupsEncrypted(),
     lights: {
       server: stale ? 'orange' : server,
       processes: stale ? 'orange' : processes,

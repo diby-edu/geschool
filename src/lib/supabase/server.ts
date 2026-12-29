@@ -5,6 +5,7 @@ import { createServerClient } from '@supabase/ssr';
 import { publicEnv } from '@/lib/env';
 import { getUserWithRetry } from '@/lib/supabase/get-user';
 import { supabaseFetch } from '@/lib/supabase/limited-fetch';
+import { guardReads } from '@/lib/supabase/read-guard';
 import type { Database } from '@/types/database';
 
 /**
@@ -20,7 +21,7 @@ import type { Database } from '@/types/database';
 export async function createClient() {
   const cookieStore = await cookies();
 
-  return createServerClient<Database>(
+  const client = createServerClient<Database>(
     publicEnv.NEXT_PUBLIC_SUPABASE_URL,
     publicEnv.NEXT_PUBLIC_SUPABASE_ANON_KEY,
     {
@@ -43,6 +44,20 @@ export async function createClient() {
       },
     },
   );
+  // Une base en panne lève une erreur au lieu de ressembler à une liste vide.
+  return guardReads(client, reportSilentError);
+}
+
+/** Lecture refusée par la base pour un défaut du code : notée une fois par heure (page Technique). */
+const reported = new Map<string, number>();
+function reportSilentError(table: string, error: { message?: string; code?: string }): void {
+  const message = `Lecture ${table} : ${error.code ?? ''} ${error.message ?? ''}`.trim();
+  const now = Date.now();
+  if (now - (reported.get(message) ?? 0) < 3_600_000) return;
+  if (reported.size > 500) reported.clear();
+  reported.set(message, now);
+  console.error(`[lecture] ${message}`);
+  void import('@/services/app-errors').then((m) => m.logAppError({ message, path: table })).catch(() => undefined);
 }
 
 /**

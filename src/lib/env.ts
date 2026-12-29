@@ -129,6 +129,10 @@ const serverSchema = z.object({
   ANTHROPIC_MODEL: z.string().default('claude-sonnet-5'),
   AI_TIMEOUT_SECONDS: z.coerce.number().int().min(3).max(60).default(20),
 
+  // Chiffre les sauvegardes de la base et des fichiers (scripts/sauvegardes-cle.ps1).
+  // Vide : copies en clair, signalées sur la page Technique.
+  BACKUP_ENCRYPTION_KEY: z.string().default(''),
+
   CRON_SECRET: z.string().default(''),
   RATE_LIMIT_LOGIN_PER_15MIN: z.coerce.number().int().min(1).default(10),
   RATE_LIMIT_PASSWORD_RESET_PER_HOUR: z.coerce.number().int().min(1).default(5),

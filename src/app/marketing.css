@@ -220,6 +220,7 @@
   background: var(--mkt-card);
 }
 .mkt-wiz-order-card:hover { border-color: var(--mkt-violet); }
+.mkt-wiz-order-card:focus-visible, .mkt-wiz-module-card:focus-visible { outline: 3px solid var(--mkt-brand); outline-offset: 2px; }
 .mkt-wiz-order-card.on { border-color: var(--mkt-brand); background: var(--mkt-soft); }
 .mkt-wiz-order-card .oname { font-weight: 700; font-size: 0.82rem; letter-spacing: 0.03em; }
 .mkt-wiz-order-card .odesc { font-size: 0.78rem; color: var(--mkt-muted); margin-top: 3px; }

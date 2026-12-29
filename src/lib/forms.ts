@@ -55,6 +55,7 @@ export async function runFormAction(fn: () => Promise<never | void>): Promise<Fo
       return { error: 'Certains champs sont invalides.', fieldErrors: zodFieldErrors(error) };
     }
     if (isAppError(error)) {
+      if (error.httpStatus >= 500) logForTechnical(error);
       // Mouchard du test (0174) : un refus (droits, introuvable, conflit) est
       // noté ; une erreur de saisie, non.
       if (!(error instanceof ValidationError)) void noteForTest(error, 'refused');
@@ -67,6 +68,7 @@ export async function runFormAction(fn: () => Promise<never | void>): Promise<Fo
       return { error: business.message };
     }
     console.error('[form-action]', error);
+    logForTechnical(error);
     void noteForTest(error, 'unexpected');
     return { error: "Une erreur inattendue s'est produite." };
   }
@@ -79,6 +81,15 @@ export function formValues(formData: FormData): Record<string, string> {
     if (typeof v === 'string') out[k] = v;
   }
   return out;
+}
+
+/** Page Technique : une erreur d'action, avalée ici, n'atteint jamais onRequestError. */
+function logForTechnical(error: unknown): void {
+  const e = error as { message?: unknown; code?: unknown; stack?: string; cause?: { message?: unknown } };
+  const message = [e?.code, e?.message ?? String(error), e?.cause?.message].filter(Boolean).join(' — ');
+  void import('@/services/app-errors')
+    .then((m) => m.logAppError({ message, path: 'action de formulaire', detail: (e?.stack ?? '').slice(0, 3000) }))
+    .catch(() => undefined);
 }
 
 /** Mouchard du test complet (0174) : chargé à la demande, jamais bloquant. */

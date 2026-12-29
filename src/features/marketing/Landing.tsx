@@ -8,6 +8,7 @@ import { LandingMotion } from './components/LandingMotion';
 import { HeroCarousel } from './components/HeroCarousel';
 import { PricingConfigurator } from './components/PricingConfigurator';
 import { InstallButton } from './components/InstallButton';
+import { SupportContact } from '@/components/layout/SupportContact';
 import { AndroidLogo, InstallScreen, ParentScreen, TeacherScreen } from './visuals';
 import '@/app/marketing.css';
 import './landing.css';
@@ -332,7 +333,7 @@ export function Landing() {
 
                 <div className="lp-priceline lp-reveal d3">
                   <span className="amt">{formatFrancs(PARENT_PORTAL_PRICE)}<small> / an</small></span>
-                  <span className="who">par famille, réglés directement en Mobile Money.<br /><b>0 F pour l&apos;établissement.</b></span>
+                  <span className="who">par enfant, réglés directement en Mobile Money.<br /><b>0 F pour l&apos;établissement.</b></span>
                 </div>
               </div>
               <div className="vis lp-reveal d2">
@@ -412,6 +413,7 @@ export function Landing() {
       <div className="lp-wrap">
         <footer className="mkt-footer">
           <span>&copy; {new Date().getFullYear()} {brand}</span>
+          <SupportContact />
           <div className="mkt-footer-links">
             <Link href="/login">Se connecter</Link>
             <a href="#modules">Modules</a>

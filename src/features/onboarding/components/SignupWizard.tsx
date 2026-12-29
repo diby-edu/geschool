@@ -1,11 +1,11 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useActionState, useState, type KeyboardEvent } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { useFormStatus } from 'react-dom';
 import { registerSchoolAction } from '../actions';
 import type { FormState } from '@/lib/forms';
-import { MODULES, formatFrancs } from '../catalog';
+import { MODULES, PARENT_PORTAL_PRICE, formatFrancs } from '../catalog';
 
 const STEP_LABELS = ['Établissement', 'Modules', 'Votre compte'];
 
@@ -24,6 +24,26 @@ function toggleInSet(set: Set<string>, code: string): Set<string> {
   if (next.has(code)) next.delete(code);
   else next.add(code);
   return next;
+}
+
+/**
+ * Une carte à cocher utilisable au clavier (Tab, Espace, Entrée) et annoncée par
+ * un lecteur d'écran. Pas une vraie case : React 19 la décocherait après un envoi
+ * refusé, alors que l'écran la montrerait toujours cochée.
+ */
+function checkCard(label: string, checked: boolean, toggle: () => void) {
+  return {
+    role: 'checkbox',
+    'aria-checked': checked,
+    'aria-label': label,
+    tabIndex: 0,
+    onClick: toggle,
+    onKeyDown: (e: KeyboardEvent) => {
+      if (e.key !== ' ' && e.key !== 'Enter') return;
+      e.preventDefault();
+      toggle();
+    },
+  } as const;
 }
 
 type Fields = {
@@ -185,8 +205,8 @@ export function SignupWizard() {
             {err.registrationNumber ? <p className="mkt-wiz-hint" style={{ color: '#d1476b' }}>{err.registrationNumber[0]}</p> : null}
           </label>
 
-          <label className="mkt-wiz-field" style={{ marginTop: 8 }}>
-            <span className="lbl">
+          <div className="mkt-wiz-field" style={{ marginTop: 8 }} role="group" aria-labelledby="ordres-label">
+            <span className="lbl" id="ordres-label">
               Ordres d&apos;enseignement proposés <span className="req">*</span>
             </span>
             <p className="mkt-wiz-hint" style={{ marginBottom: 12 }}>
@@ -197,7 +217,7 @@ export function SignupWizard() {
                 <div
                   key={t.code}
                   className={`mkt-wiz-order-card ${tracks.has(t.code) ? 'on' : ''}`}
-                  onClick={() => setTracks((s) => toggleInSet(s, t.code))}
+                  {...checkCard(t.name, tracks.has(t.code), () => setTracks((s) => toggleInSet(s, t.code)))}
                 >
                   <div>
                     <div className="oname">{t.name}</div>
@@ -208,7 +228,7 @@ export function SignupWizard() {
                 </div>
               ))}
             </div>
-          </label>
+          </div>
 
           <div className="mkt-wiz-nav-row">
             <span />
@@ -233,7 +253,7 @@ export function SignupWizard() {
                 <div
                   key={m.code}
                   className={`mkt-wiz-module-card ${modules.has(m.code) ? 'on' : ''}`}
-                  onClick={() => setModules((s) => toggleInSet(s, m.code))}
+                  {...checkCard(`${m.name}, ${fmt(m.price)} par an`, modules.has(m.code), () => setModules((s) => toggleInSet(s, m.code)))}
                 >
                   <div className="icon">{m.icon}</div>
                   <div className="mbody">
@@ -253,7 +273,7 @@ export function SignupWizard() {
                     Espace Parent <span className="mkt-wiz-badge-free">Inclus, 0 F pour vous</span>
                   </div>
                   <div className="pdesc">
-                    Chaque famille suit les notes et la présence de son enfant pour <b>2 000 F/an</b>, réglés directement
+                    Chaque famille suit les notes et la présence de son enfant pour <b>{fmt(PARENT_PORTAL_PRICE)}/an par enfant</b>, réglés directement
                     par elle en Mobile Money — aucun coût pour votre établissement. Inclus dans toutes les inscriptions.
                   </div>
                 </div>
@@ -342,7 +362,7 @@ export function SignupWizard() {
               Téléphone <span className="req">*</span>
             </span>
             <input type="tel" name="phone" placeholder="Ex. 07 00 00 00 00" value={fields.phone} onChange={(e) => setField('phone', e.target.value)} required />
-            <p className="mkt-wiz-hint">Sert à vous envoyer un code de vérification et aux paiements Mobile Money.</p>
+            <p className="mkt-wiz-hint">Sert à vous joindre et aux paiements Mobile Money.</p>
             {err.phone ? <p className="mkt-wiz-hint" style={{ color: '#d1476b' }}>{err.phone[0]}</p> : null}
           </label>
 
@@ -351,7 +371,7 @@ export function SignupWizard() {
               Email <span className="req">*</span>
             </span>
             <input type="email" name="email" placeholder="vous@etablissement.com" value={fields.email} onChange={(e) => setField('email', e.target.value)} required />
-            <p className="mkt-wiz-hint">Le lien pour activer votre compte arrivera à cette adresse.</p>
+            <p className="mkt-wiz-hint">Vous vous connecterez avec cette adresse : vérifiez-la bien.</p>
             {err.email ? <p className="mkt-wiz-hint" style={{ color: '#d1476b' }}>{err.email[0]}</p> : null}
           </label>
 

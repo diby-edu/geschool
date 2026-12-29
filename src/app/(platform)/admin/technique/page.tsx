@@ -432,6 +432,11 @@ function DatabaseTab({ s, srv, series }: { s: TechnicalStatus; srv: ServerStatus
                 confirmMessage="Copier toute la base maintenant ? Cela prend quelques minutes ; le site reste utilisable."
               />
             </div>
+            {srv.backupsEncrypted ? null : (
+              <Alert tone="warning">
+                Les sauvegardes ne sont pas chiffrées : qui obtient un fichier peut lire les données des élèves. Il manque la clé, à créer avec le script « sauvegardes-cle ».
+              </Alert>
+            )}
             {srv.backups.length === 0 ? (
               <p className="text-sm text-[color:var(--muted-foreground)]">Aucune sauvegarde pour l’instant. La première se fera cette nuit à 2 h, ou maintenant avec le bouton.</p>
             ) : (
@@ -443,7 +448,7 @@ function DatabaseTab({ s, srv, series }: { s: TechnicalStatus; srv: ServerStatus
                       <th className="py-1.5 pr-3">État</th>
                       <th className="py-1.5 pr-3">Taille</th>
                       <th className="py-1.5 pr-3">Durée</th>
-                      <th className="py-1.5" />
+                      <th className="py-1.5 text-right">Télécharger</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -464,10 +469,15 @@ function DatabaseTab({ s, srv, series }: { s: TechnicalStatus; srv: ServerStatus
                         <td className="py-1.5 text-right">
                           {b.status === 'OK' && b.onDisk && b.fileName ? (
                             <a href={`/admin/technique/sauvegarde/${b.fileName}`} className="font-bold text-[color:var(--color-brand-ink)] hover:underline">
-                              Télécharger
+                              Base
                             </a>
                           ) : b.status === 'OK' ? (
                             <span className="text-xs text-[color:var(--muted-foreground)]">effacée</span>
+                          ) : null}
+                          {b.status === 'OK' && b.filesArchive ? (
+                            <a href={`/admin/technique/sauvegarde/${b.filesArchive}`} className="ml-3 font-bold text-[color:var(--color-brand-ink)] hover:underline">
+                              Fichiers
+                            </a>
                           ) : null}
                         </td>
                       </tr>

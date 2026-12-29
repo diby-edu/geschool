@@ -32,7 +32,7 @@ export const MODULES = [
   },
 ] as const;
 
-/** Espace Parent : gratuit pour l'ecole, chaque famille regle ce montant par an. */
+/** Espace Parent : gratuit pour l'ecole, la famille regle ce montant par an et PAR ENFANT. */
 export const PARENT_PORTAL_PRICE = 2000;
 
 export const TRIAL_DAYS = 30;

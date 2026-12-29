@@ -5,7 +5,8 @@ import { Readable } from 'node:stream';
 import { NextResponse } from 'next/server';
 import { requireAdmin } from '@/features/platform/admin';
 import { auditPlatform } from '@/lib/audit';
-import { backupDir, isBackupFileName } from '@/services/db-backup';
+import { isBackupFileName } from '@/lib/backup-retention';
+import { backupDir } from '@/services/db-backup';
 
 /**
  * Télécharger une copie de la base (lot A, 0153), pour la garder aussi ailleurs

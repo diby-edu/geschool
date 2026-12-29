@@ -7,6 +7,12 @@
 
 export const RETENTION = { daily: 7, weekly: 4, monthly: 6 } as const;
 
+/** Un nom de copie, jamais choisi par l'utilisateur (le téléchargement s'appuie dessus). */
+export const isBackupFileName = (name: string) => /^geschool-\d{8}-\d{4}(\.dump|-fichiers\.tar\.gz)(\.enc)?$/.test(name);
+
+/** « geschool-….dump[.enc] » → l'archive des fichiers faite avec elle. */
+export const filesArchiveOf = (dump: string) => dump.replace('.dump', '-fichiers.tar.gz');
+
 /** « geschool-20261028-0200.dump » → sa date (UTC), ou null si le nom ne suit pas le modèle. */
 export function backupDate(name: string): Date | null {
   const m = /(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})/.exec(name);

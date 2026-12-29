@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { isTimeout } from '@/lib/supabase/read-guard';
 import { createClient } from '@/lib/supabase/server';
 import { callRpc, type RpcResult } from '@/lib/supabase/rpc';
 import { fetchAllRows } from '@/lib/supabase/pagination';
@@ -127,12 +128,6 @@ type Supabase = Awaited<ReturnType<typeof createClient>>;
 async function headCount(q: PromiseLike<{ count: number | null }>): Promise<number> {
   const { count } = await q;
   return count ?? 0;
-}
-
-function isTimeout(e: unknown): boolean {
-  if (!e || typeof e !== 'object') return false;
-  const { code, message } = e as { code?: unknown; message?: unknown };
-  return code === '57014' || (typeof message === 'string' && message.includes('statement timeout'));
 }
 
 /**

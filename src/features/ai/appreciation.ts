@@ -8,6 +8,8 @@ import { NotFoundError } from '@/lib/errors';
 import { getBulletin } from '@/features/bulletins/queries';
 import { ruleBasedAppreciation } from '@/lib/ai/rule-based';
 import { aiConfigured, anthropicComplete } from '@/lib/ai/anthropic';
+import { APPRECIATION_SYSTEM, appreciationPrompt } from '@/lib/ai/prompt';
+import { takeAiCall } from '@/lib/ai/quota';
 import type { AiText, AppreciationInput } from '@/lib/ai/types';
 
 const PASSING_DEFAULT = 10;
@@ -18,7 +20,8 @@ const PASSING_DEFAULT = 10;
  * Contrainte absolue (IMPLEMENTATION_PLAN §13) : l'IA n'opère QUE sur des
  * données déjà retournées à l'utilisateur par une requête autorisée. Ici, le
  * bulletin est chargé via getBulletin sous l'identité de l'appelant (RLS) ; rien
- * d'autre n'est transmis. Aucun service_role, aucun accès direct à la base.
+ * d'autre n'est transmis, et le nom de l'élève est retiré avant l'envoi au LLM
+ * (lib/ai/prompt.ts). Aucun service_role, aucun accès direct à la base.
  *
  * Sans clé LLM configurée, la proposition est générée par des règles
  * déterministes (aucun appel externe). Avec une clé, le LLM est utilisé et
@@ -43,14 +46,9 @@ export async function suggestAppreciation(ctx: TenantContext, bulletinId: string
 
   const ruleText = ruleBasedAppreciation(input);
 
-  if (aiConfigured()) {
+  if (aiConfigured() && takeAiCall(ctx.school.id)) {
     try {
-      const system =
-        "Tu es un professeur principal en Côte d'Ivoire. Rédige une appréciation de bulletin en français, " +
-        'bienveillante, concise (2 à 4 phrases), factuelle, sans invial ni donnée non fournie. ' +
-        'Ne mentionne que les éléments présents dans les données.';
-      const user = `Données de l'élève (déjà anonymisées côté établissement) :\n${JSON.stringify(input, null, 2)}\n\nRédige l'appréciation.`;
-      const text = await anthropicComplete(system, user);
+      const text = await anthropicComplete(APPRECIATION_SYSTEM, appreciationPrompt(input));
       await audit(ctx, { action: 'ai.appreciation', module: 'ai', entityType: 'report_card', entityId: bulletinId, after: { source: 'ai' } });
       return { text, source: 'ai' };
     } catch {

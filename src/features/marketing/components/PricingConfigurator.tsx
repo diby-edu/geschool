@@ -145,7 +145,7 @@ export function PricingConfigurator() {
             </span>
             <span className="body">
               <span className="dsc">
-                Chaque famille suit son enfant pour <b>{formatFrancs(PARENT_PORTAL_PRICE)}/an</b>, réglés directement par
+                Chaque famille suit son enfant pour <b>{formatFrancs(PARENT_PORTAL_PRICE)}/an par enfant</b>, réglés directement par
                 elle en Mobile Money.
               </span>
               <span className="list">
