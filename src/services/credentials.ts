@@ -11,13 +11,20 @@ import { requireWritable } from '@/lib/permissions';
 import { audit } from '@/lib/audit';
 import { assertCanManagePerson, assertCanResetAccess, assertPasswordOwnedBySchool } from './person-guard';
 
+export type DeliveryResult = { sent: true } | { sent: false; error: string };
+
+/** Pour l'écran : dit que rien n'est parti, au lieu d'annoncer « envoyé ». */
+export function assertSent(r: DeliveryResult): void {
+  if (!r.sent) throw new ValidationError(`Identifiants non envoyés : ${r.error}. Réessayez, ou remettez-les en main propre.`);
+}
+
 /**
  * Traitement d'un envoi d'identifiants (ADR-006). Le mot de passe temporaire
  * est genere ICI, en memoire, jamais avant et jamais persiste : ni en base, ni
  * en log applicatif, ni en audit. La sequence :
  *
- *   generer le secret -> definir le mot de passe (Admin API) -> rendre le SMS
- *   -> envoyer -> marquer SENT -> access_event. Le secret sort ensuite de la
+ *   generer le secret -> rendre le SMS -> envoyer -> definir le mot de passe
+ *   (Admin API) -> marquer SENT -> access_event. Le secret sort ensuite de la
  *   portee.
  *
  * La ligne d'envoi ne fait PAS foi : ni la personne (elle doit etre membre de
@@ -25,7 +32,7 @@ import { assertCanManagePerson, assertCanResetAccess, assertPasswordOwnedBySchoo
  * jamais celui de la ligne). Sans cela, une ligne fabriquee enverrait le mot de
  * passe d'autrui au numero de son choix (audit du 2026-12-25).
  */
-export async function processDelivery(ctx: TenantContext, deliveryId: string): Promise<void> {
+export async function processDelivery(ctx: TenantContext, deliveryId: string): Promise<DeliveryResult> {
   const admin = createAdminClient('auth.update_password');
 
   const { data: planned } = await admin
@@ -34,7 +41,7 @@ export async function processDelivery(ctx: TenantContext, deliveryId: string): P
     .eq('id', deliveryId)
     .eq('school_id', ctx.school.id)
     .maybeSingle();
-  if (!planned) return;
+  if (!planned) return { sent: false, error: 'envoi introuvable' };
   await assertCanResetAccess(ctx, planned.user_id);
 
   // Verrouiller l'envoi : PENDING/FAILED -> PROCESSING
@@ -48,7 +55,7 @@ export async function processDelivery(ctx: TenantContext, deliveryId: string): P
     .select('id, user_id, reason, channel, attempts')
     .maybeSingle();
 
-  if (!delivery) return; // deja traite, ou introuvable — idempotent
+  if (!delivery) return { sent: true }; // deja traite, ou introuvable — idempotent
 
   // Identifiant humain (telephone) et nom, pour le message
   const { data: access } = await admin
@@ -59,35 +66,14 @@ export async function processDelivery(ctx: TenantContext, deliveryId: string): P
     .maybeSingle();
   if (!access) {
     await markFailed(admin, deliveryId, 'NO_ACCESS', "Cette personne n'a pas d'accès dans l'établissement.", true);
-    return;
+    return { sent: false, error: 'aucun accès dans cet établissement' };
   }
 
   const tempPassword = generateTempPassword();
 
-  // 1. Definir le mot de passe temporaire + forcer le changement
-  const { error: pwError } = await admin.auth.admin.updateUserById(delivery.user_id, {
-    password: tempPassword,
-    app_metadata: { must_change_password: true },
-  });
-  if (pwError) {
-    await markFailed(admin, deliveryId, 'AUTH_UPDATE', pwError.message);
-    return;
-  }
-  await admin
-    .from('account_access')
-    .update({ must_change_password: true })
-    .eq('school_id', ctx.school.id)
-    .eq('user_id', delivery.user_id);
-  // « Cree » devient « actif » a l'envoi ; un acces SUSPENDU le reste (seule la
-  // reactivation explicite le rouvre).
-  await admin
-    .from('account_access')
-    .update({ account_status: 'ACTIVE' })
-    .eq('school_id', ctx.school.id)
-    .eq('user_id', delivery.user_id)
-    .eq('account_status', 'CREATED');
-
-  // 2. Rendre et envoyer le SMS
+  // 1. Rendre et envoyer le SMS, AVANT de toucher au mot de passe : si l'envoi
+  // echoue (quota, reseau, operateur), l'ancien continue de fonctionner et la
+  // personne n'est pas bloquee dehors.
   const body = renderSms(ctx, access.login_identifier, tempPassword);
   // Le nom d'expediteur de l'etablissement, ou celui prete par la plateforme
   // tant que le sien n'est pas valide. Le journal retient lequel a servi.
@@ -102,12 +88,34 @@ export async function processDelivery(ctx: TenantContext, deliveryId: string): P
     createdBy: ctx.user.id,
     pricePerSms: expediteur.pricePerSms,
   });
-  // Le secret n'est plus utilise au-dela de ce point.
 
   if (!result.ok) {
     await markFailed(admin, deliveryId, 'SEND_FAILED', result.error ?? 'Envoi refusé', result.permanent ?? false);
-    return;
+    return { sent: false, error: result.error ?? 'envoi refusé' };
   }
+
+  // 2. Definir le mot de passe temporaire + forcer le changement
+  const setPassword = () =>
+    admin.auth.admin.updateUserById(delivery.user_id, { password: tempPassword, app_metadata: { must_change_password: true } });
+  let { error: pwError } = await setPassword();
+  if (pwError) ({ error: pwError } = await setPassword());
+  if (pwError) {
+    await markFailed(admin, deliveryId, 'AUTH_UPDATE', pwError.message);
+    return { sent: false, error: 'le SMS est parti, mais son mot de passe n’a pas pu être enregistré : renvoyez-en un' };
+  }
+  await admin
+    .from('account_access')
+    .update({ must_change_password: true })
+    .eq('school_id', ctx.school.id)
+    .eq('user_id', delivery.user_id);
+  // « Cree » devient « actif » a l'envoi ; un acces SUSPENDU le reste (seule la
+  // reactivation explicite le rouvre).
+  await admin
+    .from('account_access')
+    .update({ account_status: 'ACTIVE' })
+    .eq('school_id', ctx.school.id)
+    .eq('user_id', delivery.user_id)
+    .eq('account_status', 'CREATED');
 
   // 3. Marquer SENT + evenement + compteur
   await admin
@@ -144,6 +152,7 @@ export async function processDelivery(ctx: TenantContext, deliveryId: string): P
       .eq('school_id', ctx.school.id)
       .eq('user_id', delivery.user_id);
   }
+  return { sent: true };
 }
 
 async function markFailed(
@@ -214,6 +223,8 @@ export async function resetAndSend(ctx: TenantContext, userId: string): Promise<
     .single();
   if (!delivery) throw new NotFoundError("Impossible de créer l'envoi de réinitialisation.");
 
+  assertSent(await processDelivery(ctx, delivery.id));
+
   await admin
     .from('account_access')
     .update({ last_reset_at: new Date().toISOString(), reset_count: access.reset_count + 1 })
@@ -225,8 +236,6 @@ export async function resetAndSend(ctx: TenantContext, userId: string): Promise<
     event_type: 'PASSWORD_RESET',
     actor_id: ctx.user.id,
   });
-
-  await processDelivery(ctx, delivery.id);
 }
 
 export type RevealedCredentials = {
@@ -390,5 +399,5 @@ export async function resendCredentials(ctx: TenantContext, userId: string): Pro
     .single();
   if (!delivery) throw new NotFoundError("Impossible de créer l'envoi.");
 
-  await processDelivery(ctx, delivery.id);
+  assertSent(await processDelivery(ctx, delivery.id));
 }

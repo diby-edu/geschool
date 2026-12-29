@@ -1,7 +1,7 @@
 'use server';
 
 import { redirect } from 'next/navigation';
-import { getTenantContext } from '@/lib/tenant/context';
+import { getFeatureContext } from '@/lib/tenant/feature-context';
 import { runFormAction, type FormState } from '@/lib/forms';
 import { ValidationError } from '@/lib/errors';
 import { writeReportingSettings } from './settings';
@@ -75,7 +75,7 @@ function readTiersWithIndex(fd: FormData): { tier: Tier; index: number }[] {
 
 export async function saveSubjectTiersAction(slug: string, _p: FormState, fd: FormData): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'bulletins');
     const tiers = readTiers(fd);
     const problem = tiersProblem(tiers, scaleMax);
     if (problem) throw new ValidationError(problem);
@@ -91,7 +91,7 @@ export async function saveMentionsAction(
   fd: FormData,
 ): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'bulletins');
     const mentions = readMentions(fd);
     const problem = tiersProblem(mentions, scaleMax);
     if (problem) throw new ValidationError(problem);
@@ -105,7 +105,7 @@ export async function saveMentionsAction(
 
 export async function saveDecisionsAction(slug: string, _p: FormState, fd: FormData): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'bulletins');
     const codes = fd.getAll('code');
     const labels = fd.getAll('label');
     const mins = fd.getAll('min');
@@ -133,7 +133,7 @@ export async function saveDecisionsAction(slug: string, _p: FormState, fd: FormD
 
 export async function savePeriodWeightsAction(slug: string, _p: FormState, fd: FormData): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'bulletins');
     const preset = String(fd.get('preset') ?? 'CUSTOM');
     const count = Math.max(1, Math.min(12, Number(fd.get('periodCount') ?? 3) || 3));
 
@@ -165,7 +165,7 @@ export async function savePeriodWeightsAction(slug: string, _p: FormState, fd: F
 
 export async function saveTemplateAction(slug: string, _p: FormState, fd: FormData): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'bulletins');
     const texte = (k: string, max = 240) => String(fd.get(k) ?? '').trim().slice(0, max);
     const liste = (k: string) =>
       String(fd.get(k) ?? '')
@@ -195,7 +195,7 @@ export async function saveTemplateAction(slug: string, _p: FormState, fd: FormDa
 
 export async function resetTemplateAction(slug: string, _p: FormState, _fd: FormData): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'bulletins');
     await resetTemplate(ctx);
     redirect(`/e/${slug}/bulletins/modele?reinitialise=1`);
   });
@@ -204,7 +204,7 @@ export async function resetTemplateAction(slug: string, _p: FormState, _fd: Form
 /** Élève arrivé en cours d'année : sur les périodes faites, ou avec l'ancienne école (0114). */
 export async function saveNewcomerModeAction(slug: string, _p: FormState, fd: FormData): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'bulletins');
     const mode = fd.get('newcomerAnnual') === 'PREVIOUS_SCHOOL' ? 'PREVIOUS_SCHOOL' : 'ATTENDED';
     await writeReportingSettings(ctx, { newcomerAnnual: mode });
     redirect(`/e/${slug}/bulletins/config?enregistre=nouveaux`);

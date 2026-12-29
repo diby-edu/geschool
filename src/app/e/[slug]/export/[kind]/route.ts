@@ -1,4 +1,4 @@
-import { getTenantContext } from '@/lib/tenant/context';
+import { getFeatureContext } from '@/lib/tenant/feature-context';
 import { requirePermission } from '@/lib/permissions';
 import { isAppError } from '@/lib/errors';
 import { audit } from '@/lib/audit';
@@ -15,7 +15,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
   const { slug, kind } = await params;
   if (!isImportKind(kind)) return new Response('Liste inconnue.', { status: 404 });
   try {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'import_export');
     requirePermission(ctx, EXPORT_PERMISSION[kind]);
     if ((kind === 'students' || kind === 'classes') && !ctx.academicYear) {
       return new Response('Aucune année scolaire active.', { status: 409 });

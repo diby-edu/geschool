@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getTenantContext } from '@/lib/tenant/context';
+import { getFeatureContext } from '@/lib/tenant/feature-context';
 import { toAppError } from '@/lib/errors';
 import { attendanceSaveSchema } from '@/features/attendance/schemas';
 import { applyAttendanceSave } from '@/features/attendance/sync';
@@ -16,7 +16,7 @@ import { applyAttendanceSave } from '@/features/attendance/sync';
 export async function POST(request: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   try {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'attendance');
     const body: unknown = await request.json();
     const parsed = attendanceSaveSchema.safeParse(body);
     if (!parsed.success) {

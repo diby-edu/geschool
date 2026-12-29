@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getTenantContext } from '@/lib/tenant/context';
-import { requirePageAccess } from '@/lib/permissions/guard';
+import { requireFeature, requirePageAccess } from '@/lib/permissions/guard';
 import { hasPermission } from '@/lib/permissions';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Alert } from '@/components/ui/alert';
@@ -31,6 +31,7 @@ export default async function MoveSessionPage({
 }) {
   const { slug, versionId, sessionId } = await params;
   const ctx = await getTenantContext(slug);
+  requireFeature(ctx, 'schedule');
   requirePageAccess(ctx, 'schedule.view');
   const version = await getVersion(ctx, versionId);
   // Archivée : c'est de l'histoire. Publiée : on peut changer un créneau, avec

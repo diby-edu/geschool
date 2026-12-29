@@ -1,3 +1,4 @@
+import { dbSsl } from '@/lib/db-ssl';
 import { PgBoss } from 'pg-boss';
 import { serverEnv } from '@/lib/env';
 
@@ -31,7 +32,7 @@ async function main(): Promise<void> {
   const boss = new PgBoss({
     connectionString: env.DATABASE_URL,
     schema: env.PGBOSS_SCHEMA,
-    ssl: { rejectUnauthorized: false },
+    ssl: dbSsl(),
 
     // Identifie le worker dans pg_stat_activity : indispensable pour savoir
     // qui tient une connexion quand la base est partagee.

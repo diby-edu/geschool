@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TenantContext } from '@/lib/tenant/context';
+import { fakeFrom, type Tables } from '../../tests/helpers/fake-db';
 
 /**
  * Prise de contrôle de comptes (audit du 2026-12-25) : une ligne d'envoi ou une
@@ -9,46 +10,20 @@ import type { TenantContext } from '@/lib/tenant/context';
 
 vi.mock('server-only', () => ({}));
 
-type Row = Record<string, unknown>;
-let db: Record<string, Row[]> = {};
+let db: Tables = {};
 const passwords: { id: string; password: string }[] = [];
 const sent: { to: string; body: string; secret?: string }[] = [];
-
-function query(table: string) {
-  const filters: ((r: Row) => boolean)[] = [];
-  let patch: Row | null = null;
-  let added: Row | null = null;
-  const run = (): Row[] => {
-    if (added) {
-      const row = { id: `${table}-${(db[table] ??= []).length + 1}`, attempts: 0, ...added };
-      db[table].push(row);
-      return [row];
-    }
-    const rows = (db[table] ?? []).filter((r) => filters.every((f) => f(r)));
-    if (patch) rows.forEach((r) => Object.assign(r, patch));
-    return rows;
-  };
-  const q = {
-    select: () => q,
-    update: (p: Row) => ((patch = p), q),
-    insert: (p: Row) => ((added = p), q),
-    eq: (k: string, v: unknown) => (filters.push((r) => r[k] === v), q),
-    neq: (k: string, v: unknown) => (filters.push((r) => r[k] !== v), q),
-    in: (k: string, v: unknown[]) => (filters.push((r) => v.includes(r[k])), q),
-    limit: () => q,
-    maybeSingle: async () => ({ data: run()[0] ?? null, error: null }),
-    single: async () => ({ data: run()[0] ?? null, error: null }),
-    then: (ok: (v: { data: Row[]; error: null }) => unknown) => Promise.resolve({ data: run(), error: null }).then(ok),
-  };
-  return q;
-}
+let smsOk = true;
+/** Ce qui s'est passé, dans l'ordre. */
+let steps: string[] = [];
 
 vi.mock('@/lib/supabase/admin', () => ({
   createAdminClient: () => ({
-    from: query,
+    from: fakeFrom(() => db),
     auth: {
       admin: {
         updateUserById: async (id: string, p: { password: string }) => {
+          steps.push('mot de passe');
           passwords.push({ id, password: p.password });
           return { error: null };
         },
@@ -59,6 +34,8 @@ vi.mock('@/lib/supabase/admin', () => ({
 vi.mock('@/lib/sms', () => ({ getSmsProvider: () => ({ name: 'faux' }), generateTempPassword: () => 'ABCD2345' }));
 vi.mock('./sms-log', () => ({
   sendAndLog: async (m: { to: string; body: string; secret?: string }) => {
+    steps.push('sms');
+    if (!smsOk) return { ok: false, error: 'quota épuisé', permanent: true };
     sent.push(m);
     return { ok: true, id: 'sms', parts: 1, cost: null };
   },
@@ -94,6 +71,8 @@ beforeEach(() => {
   db = { school_memberships: [], membership_roles: [], role_permissions: [], account_access: [], credential_deliveries: [], platform_admins: [], access_events: [], users: [] };
   passwords.length = 0;
   sent.length = 0;
+  smsOk = true;
+  steps = [];
   person('prof', 'A', 'TEACHER', 'access_accounts.send', '+2250700000001');
 });
 
@@ -119,6 +98,22 @@ describe('envoi des identifiants', () => {
     expect(passwords).toHaveLength(0);
     expect(sent).toHaveLength(0);
     expect(db.credential_deliveries![0]!.status).toBe('PENDING');
+  });
+});
+
+describe('SMS qui ne part pas', () => {
+  it('laisse l’ancien mot de passe et le dit à l’écran', async () => {
+    smsOk = false;
+    await expect(resetAndSend(ctx, 'prof')).rejects.toThrow(/quota épuisé.*main propre/);
+    expect(passwords).toHaveLength(0);
+    expect(db.credential_deliveries![0]!.status).toBe('FAILED');
+    expect(db.account_access![0]!.reset_count).toBe(0);
+  });
+
+  it('change le mot de passe seulement après l’envoi', async () => {
+    await resetAndSend(ctx, 'prof');
+    expect(steps).toEqual(['sms', 'mot de passe']);
+    expect(db.account_access![0]!.reset_count).toBe(1);
   });
 });
 

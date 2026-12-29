@@ -3,6 +3,7 @@
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { getTenantContext } from '@/lib/tenant/context';
+import { getFeatureContext } from '@/lib/tenant/feature-context';
 import { runFormAction, formValues, type FormState } from '@/lib/forms';
 import { announcementSchema } from './schemas';
 import { createAnnouncement, updateAnnouncement, publishAnnouncement, archiveAnnouncement } from './announcements';
@@ -22,7 +23,7 @@ function parse(fd: FormData) {
 
 export async function createAnnouncementAction(slug: string, _p: FormState, fd: FormData): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'announcements');
     const id = await createAnnouncement(ctx, parse(fd));
     redirect(`/e/${slug}/annonces/${id}`);
   }).then((s) => (s.error || s.fieldErrors ? { ...s, values: formValues(fd) } : s));
@@ -30,7 +31,7 @@ export async function createAnnouncementAction(slug: string, _p: FormState, fd: 
 
 export async function updateAnnouncementAction(slug: string, id: string, _p: FormState, fd: FormData): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'announcements');
     await updateAnnouncement(ctx, id, parse(fd));
     redirect(`/e/${slug}/annonces/${id}?updated=1`);
   }).then((s) => (s.error || s.fieldErrors ? { ...s, values: formValues(fd) } : s));
@@ -38,7 +39,7 @@ export async function updateAnnouncementAction(slug: string, id: string, _p: For
 
 export async function publishAnnouncementAction(slug: string, id: string, _p: FormState, _fd: FormData): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'announcements');
     const { notified } = await publishAnnouncement(ctx, id);
     redirect(`/e/${slug}/annonces/${id}?notified=${notified}`);
   });
@@ -46,7 +47,7 @@ export async function publishAnnouncementAction(slug: string, id: string, _p: Fo
 
 export async function archiveAnnouncementAction(slug: string, id: string, _p: FormState, _fd: FormData): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'announcements');
     await archiveAnnouncement(ctx, id);
     redirect(`/e/${slug}/annonces?archived=1`);
   });

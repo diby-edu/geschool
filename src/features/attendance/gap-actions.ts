@@ -1,7 +1,7 @@
 'use server';
 
 import { redirect } from 'next/navigation';
-import { getTenantContext } from '@/lib/tenant/context';
+import { getFeatureContext } from '@/lib/tenant/feature-context';
 import { requireWritable } from '@/lib/permissions';
 import { runFormAction, type FormState } from '@/lib/forms';
 import { clearGap, qualifyGap, writeGapReasons } from './gaps';
@@ -10,7 +10,7 @@ import { REASON_CODE_MAX, slugReason, type GapReason } from './gap-types';
 /** Dire pourquoi l'appel n'a pas ete fait sur ce creneau. */
 export async function qualifyGapAction(slug: string, _p: FormState, fd: FormData): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'attendance');
     const occurrenceId = String(fd.get('occurrenceId') ?? '');
     await qualifyGap(ctx, occurrenceId, String(fd.get('reason') ?? ''), String(fd.get('note') ?? ''));
     redirect(`/e/${slug}/attendance/non-faits?${params(fd)}&qualifie=1`);
@@ -20,7 +20,7 @@ export async function qualifyGapAction(slug: string, _p: FormState, fd: FormData
 /** Retirer une qualification posee par erreur. */
 export async function clearGapAction(slug: string, _p: FormState, fd: FormData): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'attendance');
     await clearGap(ctx, String(fd.get('occurrenceId') ?? ''));
     redirect(`/e/${slug}/attendance/non-faits?${params(fd)}&efface=1`);
   });
@@ -35,7 +35,7 @@ export async function clearGapAction(slug: string, _p: FormState, fd: FormData):
  */
 export async function saveGapReasonsAction(slug: string, _p: FormState, fd: FormData): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'attendance');
     requireWritable(ctx, 'settings.update');
 
     const codes = fd.getAll('reasonCode').map(String);

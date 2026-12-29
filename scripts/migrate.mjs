@@ -16,6 +16,7 @@
  *   - rejouable sans effet
  */
 
+import { dbSsl } from './db-ssl.mjs';
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join, dirname } from 'node:path';
@@ -54,7 +55,7 @@ if (files.length === 0) {
 
 const client = new pg.Client({
   connectionString: url,
-  ssl: { rejectUnauthorized: false },
+  ssl: dbSsl,
   // Une migration lourde (index sur une grosse table) peut etre longue
   statement_timeout: 0,
 });

@@ -74,6 +74,8 @@ export async function startOnlinePayment(input: StartInput): Promise<{ paymentId
   if (!(input.amount > 0)) throw new ValidationError('Montant invalide.');
   const fee = feeOf(input.amount, offer.feePct);
   const db = admin();
+  const reuse = await openPayment(input, fee);
+  if (reuse) return reuse;
 
   const { data: sub } = await db.from('subscriptions').select('id').eq('school_id', input.schoolId).order('created_at', { ascending: false }).limit(1).maybeSingle();
   const { data: row, error } = await db
@@ -114,12 +116,68 @@ export async function startOnlinePayment(input: StartInput): Promise<{ paymentId
       cancelUrl: `${back}?annule=1`,
       callbackUrl: `${app}/api/paiements/ipn`,
     });
-    await db.from('payments').update({ provider_reference: token, checkout_url: url, provider_status: 'pending' } as never).eq('id', paymentId);
+    // Sans le jeton enregistré, un paiement réussi serait introuvable : on
+    // n'envoie la personne payer qu'une fois certain qu'il l'est.
+    const { data: saved, error: saveError } = await db
+      .from('payments')
+      .update({ provider_reference: token, checkout_url: url, provider_status: 'pending' } as never)
+      .eq('id', paymentId)
+      .select('id');
+    if (saveError || !saved?.length) throw new Error('Facture créée mais non enregistrée : recommencez.');
     return { paymentId, url };
   } catch (e) {
     await db.rpc('billing_cancel_online' as never, { p_payment: paymentId, p_status: 'failed', p_reason: e instanceof Error ? e.message : 'Création impossible' } as never);
     throw e;
   }
+}
+
+/** Payé chez PayDunya, mais pas validé ici : un humain doit regarder. */
+class PaidButRefused extends Error {}
+
+type PendingRow = {
+  id: string; amount: number; fee_amount: number; recorded_by: string | null; created_at: string; checkout_url: string | null;
+  module_ids: string[] | null; student_ids: string[] | null; sms_quantity: number | null;
+};
+
+const overlaps = (a: string[] | null | undefined, b: string[] | null | undefined) => (a ?? []).some((x) => (b ?? []).includes(x));
+const sameSet = (a: string[] | null | undefined, b: string[] | null | undefined) =>
+  (a ?? []).length === (b ?? []).length && (a ?? []).every((x) => (b ?? []).includes(x));
+
+/**
+ * Avant une nouvelle facture : une demande encore ouverte pour la même chose ?
+ * Si elle vient d'être payée, on le dit ; si c'est la même, de la même personne,
+ * on rend la même page de paiement. Deux clics ne font jamais payer deux fois.
+ */
+async function openPayment(input: StartInput, fee: number): Promise<{ paymentId: string; url: string } | null> {
+  const { data } = await admin()
+    .from('payments')
+    .select('id, amount, fee_amount, recorded_by, created_at, checkout_url, module_ids, student_ids, sms_quantity')
+    .eq('school_id', input.schoolId)
+    .eq('provider', 'paydunya')
+    .eq('status', 'PENDING')
+    .eq('purpose' as never, input.purpose as never)
+    .gt('created_at', new Date(Date.now() - 48 * 3_600_000).toISOString())
+    .order('created_at', { ascending: false })
+    .limit(200);
+  for (const p of (data ?? []) as unknown as PendingRow[]) {
+    const mine = p.recorded_by === input.userId;
+    const same =
+      input.purpose === 'SMS_PACK'
+        ? mine && p.sms_quantity === input.smsQuantity
+        : overlaps(p.module_ids, input.moduleIds) || overlaps(p.student_ids, input.studentIds);
+    if (!same) continue;
+    const state = await checkOnlinePayment(p.id).catch((e: unknown) => {
+      if (e instanceof PaidButRefused) throw new ValidationError('Votre paiement précédent a été reçu et doit être vérifié : ne payez pas une seconde fois. La plateforme est prévenue.');
+      return null;
+    });
+    if (state?.status === 'PAID') throw new ValidationError('Votre paiement précédent vient d’être confirmé : rien à repayer. Actualisez la page.');
+    if (state?.status !== 'PENDING' || !mine || !p.checkout_url) continue;
+    const recent = Date.now() - new Date(p.created_at).getTime() < 3_600_000;
+    const identical =
+      Number(p.amount) === input.amount && Number(p.fee_amount) === fee && sameSet(p.module_ids, input.moduleIds) && sameSet(p.student_ids, input.studentIds);
+    if (recent && identical) return { paymentId: p.id, url: p.checkout_url };
+  }
+  return null;
 }
 
 export type OnlineState = { status: 'PENDING' | 'PAID' | 'CANCELLED' | 'FAILED'; receipt: string | null; reason: string | null };
@@ -131,8 +189,8 @@ export type OnlineState = { status: 'PENDING' | 'PAID' | 'CANCELLED' | 'FAILED';
  */
 export async function checkOnlinePayment(paymentId: string): Promise<OnlineState> {
   const db = admin();
-  const { data } = await db.from('payments').select('id, status, provider, provider_reference, amount, fee_amount, notes').eq('id', paymentId).maybeSingle();
-  const p = data as { id: string; status: string; provider: string | null; provider_reference: string | null; amount: number; fee_amount: number; notes: string | null } | null;
+  const { data } = await db.from('payments').select('id, status, provider, provider_reference, provider_status, amount, fee_amount, notes').eq('id', paymentId).maybeSingle();
+  const p = data as { id: string; status: string; provider: string | null; provider_reference: string | null; provider_status: string | null; amount: number; fee_amount: number; notes: string | null } | null;
   if (!p || p.provider !== 'paydunya') throw new Error('Paiement en ligne introuvable.');
   const receipt = async () => {
     const { data: r } = await db.from('payment_receipts').select('number').eq('payment_id', paymentId).maybeSingle();
@@ -150,7 +208,11 @@ export async function checkOnlinePayment(paymentId: string): Promise<OnlineState
       p_paid_total: s.total,
       p_details: { receiptUrl: s.receiptUrl, customer: s.customer, mode: s.raw.mode ?? null },
     } as never);
-    if (error) throw new Error(error.message);
+    if (error) {
+      // Payé chez PayDunya mais refusé ici (montant différent…) : quelqu'un doit regarder.
+      if (p.provider_status !== TO_CHECK) await alertPlatform(paymentId, 'Paiement à vérifier', `Payé chez PayDunya mais non validé : ${error.message}`, true);
+      throw new PaidButRefused(error.message);
+    }
     await announcePayment(paymentId, p.amount + (p.fee_amount ?? 0));
     return { status: 'PAID', receipt: (number as unknown as string) ?? null, reason: null };
   }
@@ -161,12 +223,56 @@ export async function checkOnlinePayment(paymentId: string): Promise<OnlineState
   return { status: 'PENDING', receipt: null, reason: null };
 }
 
+const TO_CHECK = 'to_check';
+
+/** Un paiement qui demande un humain : prévenir le Super Admin, une seule fois. */
+async function alertPlatform(paymentId: string, title: string, body: string, mark = false): Promise<void> {
+  console.error('[paiement]', paymentId, body);
+  try {
+    if (mark) await admin().from('payments').update({ provider_status: TO_CHECK } as never).eq('id', paymentId);
+    const { data } = await admin().from('payments').select('school_id, schools(name)').eq('id', paymentId).maybeSingle();
+    const row = data as unknown as { school_id: string; schools: { name: string } | null } | null;
+    const { notifyPlatform } = await import('./notifications');
+    await notifyPlatform({
+      type: 'platform.payment',
+      title,
+      body: `${row?.schools?.name ?? 'Une école'} — ${body}`,
+      ...(row ? { href: `/admin/facturation/${row.school_id}`, schoolId: row.school_id } : {}),
+      entityType: 'payment',
+      entityId: paymentId,
+    });
+  } catch (error) {
+    console.error('[paiement] alerte impossible', error);
+  }
+}
+
+/** Deux personnes ont payé la même chose en même temps : à rembourser. */
+async function alertIfPaidTwice(paymentId: string): Promise<void> {
+  const db = admin();
+  const { data } = await db.from('payments').select('school_id, purpose, module_ids, student_ids').eq('id', paymentId).maybeSingle();
+  const me = data as unknown as { school_id: string; purpose: string; module_ids: string[] | null; student_ids: string[] | null } | null;
+  if (!me || me.purpose === 'SMS_PACK') return;
+  const { data: others } = await db
+    .from('payments')
+    .select('id, module_ids, student_ids')
+    .eq('school_id', me.school_id)
+    .eq('purpose' as never, me.purpose as never)
+    .eq('status', 'PAID')
+    .neq('id', paymentId)
+    .gt('paid_at', new Date(Date.now() - 48 * 3_600_000).toISOString());
+  const twin = ((others ?? []) as unknown as { id: string; module_ids: string[] | null; student_ids: string[] | null }[]).find(
+    (o) => overlaps(o.module_ids, me.module_ids) || overlaps(o.student_ids, me.student_ids),
+  );
+  if (twin) await alertPlatform(paymentId, 'Paiement en double', 'la même chose a été payée deux fois en 48 heures : un remboursement est sans doute dû.');
+}
+
 /**
  * Paiement en ligne réussi : l'école (ceux qui suivent l'abonnement) et le Super
  * Admin sont prévenus, dans la cloche et sur leur téléphone (0171).
  */
 async function announcePayment(paymentId: string, total: number): Promise<void> {
   try {
+    await alertIfPaidTwice(paymentId);
     const { data } = await admin().from('payments').select('school_id, purpose, recorded_by, student_ids, schools(name)').eq('id', paymentId).maybeSingle();
     const row = data as unknown as { school_id: string; purpose: string | null; recorded_by: string | null; student_ids: string[] | null; schools: { name: string } | null } | null;
     if (!row) return;
@@ -223,28 +329,56 @@ export async function paymentOfPayer(paymentId: string, userId: string): Promise
 /** Le paiement correspondant à un jeton PayDunya (IPN). */
 export async function paymentIdForToken(token: string): Promise<string | null> {
   const { data } = await admin().from('payments').select('id').eq('provider', 'paydunya').eq('provider_reference', token).maybeSingle();
-  return (data as { id: string } | null)?.id ?? null;
-}
-
-/** Filet de sécurité (worker, toutes les 15 min) : un IPN perdu ne laisse jamais un paiement en attente. */
-export async function recheckPendingPayments(): Promise<{ checked: number; paid: number; closed: number }> {
-  const { data } = await admin()
+  if (data) return (data as { id: string }).id;
+  // Jeton jamais enregistré chez nous (panne entre la facture et l'écriture) :
+  // la facture elle-même, relue chez PayDunya, dit de quel paiement il s'agit.
+  const { customData } = await confirmInvoice(token);
+  if (!customData.paymentId || !/^[0-9a-f-]{36}$/.test(customData.paymentId)) return null;
+  const { data: found } = await admin()
     .from('payments')
-    .select('id')
+    .update({ provider_reference: token } as never)
+    .eq('id', customData.paymentId)
     .eq('provider', 'paydunya')
     .eq('status', 'PENDING')
-    .gt('created_at', new Date(Date.now() - 48 * 3_600_000).toISOString())
-    .limit(100);
+    .is('provider_reference', null)
+    .select('id')
+    .maybeSingle();
+  return (found as { id: string } | null)?.id ?? null;
+}
+
+const HOUR = 3_600_000;
+const GIVE_UP_DAYS = 30;
+
+/**
+ * Filet de sécurité (worker, toutes les 15 min) : un IPN perdu ne laisse jamais
+ * un paiement en attente. Deux jours à chaque passage, puis une fois par heure
+ * jusqu'à 30 jours : un paiement confirmé tard n'est plus oublié. Au-delà, clos.
+ */
+export async function recheckPendingPayments(now = new Date()): Promise<{ checked: number; paid: number; closed: number }> {
+  const db = admin();
+  const at = (ms: number) => new Date(now.getTime() - ms).toISOString();
+  const pending = () => db.from('payments').select('id, provider_reference, created_at').eq('provider', 'paydunya').eq('status', 'PENDING');
+  const [recent, old] = await Promise.all([
+    pending().gt('created_at', at(48 * HOUR)).order('created_at', { ascending: false }).limit(100),
+    now.getMinutes() < 15 ? pending().lt('created_at', at(48 * HOUR)).order('created_at', { ascending: false }).limit(100) : Promise.resolve({ data: [] }),
+  ]);
   let paid = 0;
   let closed = 0;
-  const rows = (data ?? []) as { id: string }[];
+  const rows = [...(recent.data ?? []), ...(old.data ?? [])] as unknown as { id: string; provider_reference: string | null; created_at: string }[];
   for (const r of rows) {
+    const age = now.getTime() - new Date(r.created_at).getTime();
     try {
       const s = await checkOnlinePayment(r.id);
       if (s.status === 'PAID') paid++;
       else if (s.status !== 'PENDING') closed++;
-    } catch {
-      // un paiement illisible n'empêche pas les autres
+      // Jamais envoyé chez PayDunya (une heure), ou sans suite depuis 30 jours.
+      else if ((!r.provider_reference && age > HOUR) || age > GIVE_UP_DAYS * 24 * HOUR) {
+        await db.rpc('billing_cancel_online' as never, { p_payment: r.id, p_status: 'cancelled', p_reason: 'Demande restée sans paiement' } as never);
+        closed++;
+      }
+    } catch (error) {
+      // Un paiement illisible n'empêche pas les autres, mais il se voit au journal.
+      console.error('[paiement] vérification impossible', r.id, error instanceof Error ? error.message : error);
     }
   }
   return { checked: rows.length, paid, closed };

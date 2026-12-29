@@ -3,9 +3,10 @@ import 'server-only';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
-import { mkdir, readdir, stat, unlink } from 'node:fs/promises';
+import { mkdir, readdir, stat, unlink, writeFile } from 'node:fs/promises';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { serverEnv } from '@/lib/env';
+import { DB_CA } from '@/lib/db-ssl';
 import { backupsToKeep } from '@/lib/backup-retention';
 
 /**
@@ -40,14 +41,18 @@ function stamp(d: Date): string {
 /** Retire le mot de passe d'un message d'erreur de pg_dump. */
 const scrub = (text: string) => text.replace(/postgres(ql)?:\/\/[^\s@]+@/gi, 'postgresql://***@').slice(-1500);
 
-function dump(url: string, file: string): Promise<void> {
+async function dump(url: string, file: string): Promise<void> {
+  // pg_dump lit le certificat dans un fichier ; public, réécrit à chaque copie.
+  const caFile = path.join(path.dirname(file), 'supabase-ca.crt');
+  await writeFile(caFile, DB_CA);
+  const env = { ...process.env, PGSSLMODE: 'verify-full', PGSSLROOTCERT: caFile };
   return new Promise((resolve, reject) => {
     // nice : un seul cœur partagé avec dix autres projets, la copie passe après eux.
     const args = ['--format=custom', '--compress=6', '--no-owner', '--no-privileges', `--file=${file}`, url];
     const child =
       process.platform === 'linux'
-        ? spawn('nice', ['-n', '10', 'pg_dump', ...args], { stdio: ['ignore', 'ignore', 'pipe'] })
-        : spawn('pg_dump', args, { stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true });
+        ? spawn('nice', ['-n', '10', 'pg_dump', ...args], { env, stdio: ['ignore', 'ignore', 'pipe'] })
+        : spawn('pg_dump', args, { env, stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true });
     let stderr = '';
     child.stderr.on('data', (c: Buffer) => (stderr += c.toString()));
     child.on('error', (e: NodeJS.ErrnoException) =>

@@ -21,6 +21,7 @@
  *   node scripts/complete-demo.mjs --owner=moi@exemple.com
  */
 
+import { dbSsl } from './db-ssl.mjs';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -44,7 +45,7 @@ const PASSWORD = requireDemoPassword();
 const owner = process.argv.find((a) => a.startsWith('--owner='))?.slice('--owner='.length) ?? null;
 
 const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
-const sql = new pg.Client({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: false } });
+const sql = new pg.Client({ connectionString: process.env.DATABASE_URL, ssl: dbSsl });
 const q = (text, params) => sql.query(text, params).then((r) => r.rows);
 
 // --- comptes ----------------------------------------------------------------

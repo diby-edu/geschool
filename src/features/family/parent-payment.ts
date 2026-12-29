@@ -1,7 +1,7 @@
 'use server';
 
 import { redirect } from 'next/navigation';
-import { getTenantContext } from '@/lib/tenant/context';
+import { getFeatureContext } from '@/lib/tenant/feature-context';
 import { runFormAction, type FormState } from '@/lib/forms';
 import { ValidationError } from '@/lib/errors';
 import { myChildren, parentPortal } from './children';
@@ -14,7 +14,7 @@ import { myChildren, parentPortal } from './children';
  */
 export async function payParentAccessAction(slug: string, _p: FormState, fd: FormData): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'parent_portal');
     const wanted = new Set(fd.getAll('enfant').map(String));
     const [children, portal] = await Promise.all([myChildren(ctx), parentPortal(ctx)]);
     const chosen = children.filter((c) => wanted.has(c.id) && !c.unlocked);

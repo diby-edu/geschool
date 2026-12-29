@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getTenantContext } from '@/lib/tenant/context';
-import { requirePageAccess } from '@/lib/permissions/guard';
+import { requireFeature, requirePageAccess } from '@/lib/permissions/guard';
 import { hasPermission } from '@/lib/permissions';
 import { PageHeader, EmptyState } from '@/components/layout/PageHeader';
 import { Alert } from '@/components/ui/alert';
@@ -33,6 +33,7 @@ export default async function ScheduleRulesPage({
   const { slug } = await params;
   const sp = await searchParams;
   const ctx = await getTenantContext(slug);
+  requireFeature(ctx, 'schedule');
   requirePageAccess(ctx, 'schedule.view');
 
   const canManage = hasPermission(ctx, 'schedule.manage_constraints');

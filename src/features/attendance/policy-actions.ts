@@ -1,7 +1,7 @@
 'use server';
 
 import { redirect } from 'next/navigation';
-import { getTenantContext } from '@/lib/tenant/context';
+import { getFeatureContext } from '@/lib/tenant/feature-context';
 import { requireWritable } from '@/lib/permissions';
 import { runFormAction, type FormState } from '@/lib/forms';
 import { ValidationError } from '@/lib/errors';
@@ -10,7 +10,7 @@ import { ALERT_RECIPIENTS, policyProblem, type AlertRecipient, type AttendancePo
 
 export async function saveAttendancePolicyAction(slug: string, _p: FormState, fd: FormData): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'attendance');
     requireWritable(ctx, 'settings.update');
     const policy: AttendancePolicy = {
       alertAfterHours: Number(String(fd.get('alertAfterHours') ?? '').replace(',', '.')) || 0,

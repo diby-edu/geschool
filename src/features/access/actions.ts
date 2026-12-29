@@ -5,7 +5,7 @@ import { getTenantContext } from '@/lib/tenant/context';
 import { requireWritable } from '@/lib/permissions';
 import { createClient } from '@/lib/supabase/server';
 import { runFormAction, type FormState } from '@/lib/forms';
-import { processDelivery, resendCredentials, resetAndSend } from '@/services/credentials';
+import { assertSent, processDelivery, resendCredentials, resetAndSend } from '@/services/credentials';
 import { suspendAccess, reactivateAccess } from '@/services/access-status';
 import { unlockAccount } from '@/services/account-unlock';
 import { changeLoginIdentifier, signOutEverywhere } from '@/services/account-login';
@@ -43,7 +43,7 @@ export async function sendAction(slug: string, userId: string, _p: FormState, fd
       .order('created_at', { ascending: true })
       .limit(1)
       .maybeSingle();
-    if (delivery) await processDelivery(ctx, delivery.id);
+    if (delivery) assertSent(await processDelivery(ctx, delivery.id));
     redirect(backTo(fd, slug, 'sent'));
   });
 }
@@ -94,8 +94,7 @@ export async function bulkSendAction(slug: string, _p: FormState, fd: FormData):
     let traites = 0;
     for (const d of pending ?? []) {
       try {
-        await processDelivery(ctx, d.id);
-        traites++;
+        if ((await processDelivery(ctx, d.id)).sent) traites++;
       } catch (error) {
         if (!(error instanceof AuthorizationError || error instanceof NotFoundError)) throw error;
       }

@@ -1,4 +1,4 @@
-import { getTenantContext } from '@/lib/tenant/context';
+import { getFeatureContext } from '@/lib/tenant/feature-context';
 import { requirePermission } from '@/lib/permissions';
 import { isAppError } from '@/lib/errors';
 import { audit } from '@/lib/audit';
@@ -12,7 +12,7 @@ import { buildStudentsCsv } from '@/features/students/export';
 export async function GET(request: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   try {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'import_export');
     requirePermission(ctx, 'students.export');
     if (!ctx.academicYear) {
       return new Response('Aucune année scolaire active.', { status: 409 });

@@ -2,7 +2,7 @@
 
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
-import { getTenantContext } from '@/lib/tenant/context';
+import { getFeatureContext } from '@/lib/tenant/feature-context';
 import { runFormAction, type FormState } from '@/lib/forms';
 import { ValidationError } from '@/lib/errors';
 import { certifyClass, flagGrade, resolveFlag, unlockClass } from './head-teacher';
@@ -10,7 +10,7 @@ import { certifyClass, flagGrade, resolveFlag, unlockClass } from './head-teache
 /** Le professeur principal signale une case élève × matière (rien à écrire). */
 export async function flagGradeAction(slug: string, classId: string, periodId: string, studentId: string, subjectId: string): Promise<{ error?: string }> {
   const state = await runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'grades');
     await flagGrade(ctx, classId, periodId, studentId, subjectId);
   });
   revalidatePath(`/e/${slug}/professeur-principal`);
@@ -20,7 +20,7 @@ export async function flagGradeAction(slug: string, classId: string, periodId: s
 /** Le professeur principal annule un signalement fait par erreur. */
 export async function cancelFlagAction(slug: string, classId: string, periodId: string, flagId: string, _p: FormState, _fd: FormData): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'grades');
     await resolveFlag(ctx, flagId, 'CANCELLED');
     redirect(`/e/${slug}/professeur-principal?class=${classId}&period=${periodId}`);
   });
@@ -38,7 +38,7 @@ export async function resolveFlagAction(
   _fd: FormData,
 ): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'grades');
     await resolveFlag(ctx, flagId, status);
     redirect(`/e/${slug}/evaluations/mine/${classId}/moyennes?period=${periodId}&subject=${subjectId}&flag=${status.toLowerCase()}`);
   });
@@ -46,7 +46,7 @@ export async function resolveFlagAction(
 
 export async function certifyClassAction(slug: string, classId: string, periodId: string, _p: FormState, _fd: FormData): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'grades');
     await certifyClass(ctx, classId, periodId);
     redirect(`/e/${slug}/professeur-principal?class=${classId}&period=${periodId}&certified=1`);
   });
@@ -57,7 +57,7 @@ export async function unlockClassAction(slug: string, classId: string, periodId:
   return runFormAction(async () => {
     const reason = String(fd.get('reason') ?? '').trim();
     if (reason.length < 3) throw new ValidationError('Indiquez le motif du déverrouillage.');
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'grades');
     await unlockClass(ctx, classId, periodId, reason);
     redirect(`/e/${slug}/bulletins?class=${classId}&period=${periodId}&unlocked=1`);
   });

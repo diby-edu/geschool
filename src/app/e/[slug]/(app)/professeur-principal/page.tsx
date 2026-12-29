@@ -1,3 +1,4 @@
+import { requireFeature } from '@/lib/permissions/guard';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -38,6 +39,7 @@ export default async function HeadTeacherPage({
   const { slug } = await params;
   const sp = await searchParams;
   const ctx = await getTenantContext(slug);
+  requireFeature(ctx, 'grades');
   if (!ctx.academicYear) notFound();
 
   const classes = await myHeadClasses(ctx);

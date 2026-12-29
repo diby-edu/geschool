@@ -3,6 +3,7 @@
 import { redirect } from 'next/navigation';
 import { afterStep } from '@/features/onboarding/suite';
 import { getTenantContext } from '@/lib/tenant/context';
+import { getFeatureContext } from '@/lib/tenant/feature-context';
 import { runFormAction, formValues, type FormState } from '@/lib/forms';
 import { scheduleConfigSchema, sessionSchema, requirementSchema } from './schemas';
 import { saveConfig, deleteConfig } from './config';
@@ -35,7 +36,7 @@ export async function saveConfigAction(
   fd: FormData,
 ): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getTenantContext(slug); // horaires de l'année : réglage de base, ouvert même sans le module
     const workingDays = fd.getAll('workingDays').map(Number);
     // Pour CHAQUE jour travaillé : le matin (début, fin) et, s'il y a cours
     // l'après-midi, sa reprise et sa fin. La pause déjeuner est l'écart entre les
@@ -95,7 +96,7 @@ export async function deleteConfigAction(
 
 export async function createVersionAction(slug: string, _p: FormState, _fd: FormData): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'schedule');
     const id = await createVersion(ctx);
     redirect(`/e/${slug}/schedule/${id}`);
   });
@@ -103,7 +104,7 @@ export async function createVersionAction(slug: string, _p: FormState, _fd: Form
 
 export async function publishVersionAction(slug: string, id: string, _p: FormState, _fd: FormData): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'schedule');
     await publishVersion(ctx, id);
     redirect(`/e/${slug}/schedule/${id}?published=1`);
   });
@@ -111,7 +112,7 @@ export async function publishVersionAction(slug: string, id: string, _p: FormSta
 
 export async function deleteVersionAction(slug: string, id: string, _p: FormState, _fd: FormData): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'schedule');
     await deleteVersion(ctx, id);
     redirect(`/e/${slug}/schedule?deleted=1`);
   });
@@ -119,7 +120,7 @@ export async function deleteVersionAction(slug: string, id: string, _p: FormStat
 
 export async function addSessionAction(slug: string, versionId: string, _p: FormState, fd: FormData): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'schedule');
     await addSession(ctx, versionId, sessionSchema.parse({
       startSlotId: fd.get('startSlotId'),
       endSlotId: fd.get('endSlotId'),
@@ -134,7 +135,7 @@ export async function addSessionAction(slug: string, versionId: string, _p: Form
 
 export async function deleteSessionAction(slug: string, versionId: string, id: string, _p: FormState, _fd: FormData): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'schedule');
     await deleteSession(ctx, id);
     redirect(`/e/${slug}/schedule/${versionId}?removed=1`);
   });
@@ -144,7 +145,7 @@ export async function deleteSessionAction(slug: string, versionId: string, id: s
 
 export async function syncRequirementsAction(slug: string, _p: FormState, _fd: FormData): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'schedule');
     if (!ctx.academicYear) throw new ValidationError('Activez une année scolaire d\'abord.');
     const { created, skipped } = await syncRequirementsFromAssignments(ctx, ctx.academicYear.id);
     redirect(`/e/${slug}/schedule/generate?synced=${created}&kept=${skipped}`);
@@ -167,7 +168,7 @@ function generateBack(slug: string, fd: FormData, flag: string): string {
 /** Découpage d'une ligne, modifié directement dans le tableau. */
 export async function updateBlocksAction(slug: string, id: string, _p: FormState, fd: FormData): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'schedule');
     const parsed = parseBlocks(String(fd.get('blocks') ?? ''));
     if (!parsed.ok) throw new ValidationError(parsed.error);
     await updateRequirementBlocks(ctx, id, parsed.blocks);
@@ -178,7 +179,7 @@ export async function updateBlocksAction(slug: string, id: string, _p: FormState
 /** « Découper en une fois » : une matière, un niveau, un découpage. */
 export async function applyBlocksAction(slug: string, _p: FormState, fd: FormData): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'schedule');
     if (!ctx.academicYear) throw new ValidationError("Activez une année scolaire d'abord.");
     const subjectId = String(fd.get('subject') ?? '');
     const levelId = String(fd.get('level') ?? '');
@@ -193,7 +194,7 @@ export async function applyBlocksAction(slug: string, _p: FormState, fd: FormDat
 /** Remet au volume du programme les enseignements qui ne le suivent plus. */
 export async function alignProgrammeAction(slug: string, _p: FormState, fd: FormData): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'schedule');
     if (!ctx.academicYear) throw new ValidationError("Activez une année scolaire d'abord.");
     const n = await alignWithProgramme(ctx, ctx.academicYear.id);
     redirect(generateBack(slug, fd, `aligne=${n}`));
@@ -202,7 +203,7 @@ export async function alignProgrammeAction(slug: string, _p: FormState, fd: Form
 
 export async function updateRequirementAction(slug: string, id: string, _p: FormState, fd: FormData): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'schedule');
     await updateRequirement(ctx, id, requirementSchema.parse({
       blocks: String(fd.get('blocks') ?? ''),
       roomMode: fd.get('roomMode'),
@@ -217,7 +218,7 @@ export async function updateRequirementAction(slug: string, id: string, _p: Form
 
 export async function deleteRequirementAction(slug: string, id: string, _p: FormState, fd: FormData): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'schedule');
     await deleteRequirement(ctx, id);
     redirect(generateBack(slug, fd, 'reqdeleted=1'));
   });
@@ -233,7 +234,7 @@ export async function deleteRequirementAction(slug: string, id: string, _p: Form
  */
 export async function generateScheduleAction(slug: string, _p: FormState, fd: FormData): Promise<FormState> {
   try {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'schedule');
     if (!ctx.academicYear) return { error: "Activez une année scolaire d'abord." };
 
     const cycleId = String(fd.get('cycleId') ?? '').trim() || undefined;
@@ -297,7 +298,7 @@ export async function toggleSessionLockAction(
   _fd: FormData,
 ): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'schedule');
     await setSessionLock(ctx, sessionId, locked);
     redirect(`/e/${slug}/schedule/${versionId}?${locked ? 'verrouillee' : 'liberee'}=1`);
   });
@@ -316,7 +317,7 @@ export async function moveSessionAction(
   _fd: FormData,
 ): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'schedule');
     await moveSession(ctx, versionId, sessionId, slotId);
     redirect(`/e/${slug}/schedule/${versionId}?deplacee=1`);
   });
@@ -325,7 +326,7 @@ export async function moveSessionAction(
 /** Vérifier une version avant de la diffuser. */
 export async function validateVersionAction(slug: string, id: string, _p: FormState, fd: FormData): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'schedule');
     await validateVersion(ctx, id, String(fd.get('note') ?? ''));
     redirect(`/e/${slug}/schedule/${id}?validee=1`);
   });
@@ -334,7 +335,7 @@ export async function validateVersionAction(slug: string, id: string, _p: FormSt
 /** Rendre une version vérifiée à l'atelier. */
 export async function reopenVersionAction(slug: string, id: string, _p: FormState, _fd: FormData): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'schedule');
     await reopenVersion(ctx, id);
     redirect(`/e/${slug}/schedule/${id}?rouverte=1`);
   });

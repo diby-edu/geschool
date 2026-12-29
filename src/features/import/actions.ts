@@ -1,7 +1,7 @@
 'use server';
 
 import { z } from 'zod';
-import { getTenantContext } from '@/lib/tenant/context';
+import { getFeatureContext } from '@/lib/tenant/feature-context';
 import { isAppError } from '@/lib/errors';
 import { CSV_MAX_ROWS } from '@/lib/csv-parse';
 import { isImportKind } from './kinds';
@@ -35,7 +35,7 @@ export async function previewImportAction(
 ): Promise<Result<ImportPreview>> {
   try {
     if (!isImportKind(kind)) return { ok: false, error: 'Liste inconnue.' };
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'import_export');
     const data = await previewImport(ctx, kind, header.parse(rawHeader), rows(CSV_MAX_ROWS).parse(rawRows));
     return { ok: true, data };
   } catch (error) {
@@ -51,7 +51,7 @@ export async function importBatchAction(
 ): Promise<Result<RowOutcome[]>> {
   try {
     if (!isImportKind(kind)) return { ok: false, error: 'Liste inconnue.' };
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'import_export');
     const data = await importRows(ctx, kind, header.parse(rawHeader), rows(100).parse(rawRows));
     return { ok: true, data };
   } catch (error) {

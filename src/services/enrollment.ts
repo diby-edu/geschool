@@ -61,6 +61,21 @@ export async function enrollStudent(ctx: TenantContext, input: EnrollInput): Pro
   const schoolId = ctx.school.id;
   const yearId = ctx.academicYear.id;
 
+  // Tout ce qui peut être refusé l'est AVANT la première écriture : la classe
+  // (de cette école et de cette année) et les numéros des responsables.
+  const { data: classe, error: classError } = await admin
+    .from('classes')
+    .select('id')
+    .eq('id', input.classId)
+    .eq('school_id', schoolId)
+    .eq('academic_year_id', yearId)
+    .maybeSingle();
+  if (classError) throw classError;
+  if (!classe) throw new ValidationError("Cette classe n'existe pas dans l'année en cours de l'établissement.");
+  for (const g of input.guardians) {
+    if (!normalizePhone(g.phone, ctx.school.countryCode)) throw new ValidationError(`Téléphone invalide pour ${g.firstName} ${g.lastName}.`);
+  }
+
   // L'eleve n'a PAS de compte de connexion : seuls les responsables (et le
   // personnel) se connectent. Sa fiche porte un matricule administratif.
 
@@ -117,21 +132,31 @@ export async function enrollStudent(ctx: TenantContext, input: EnrollInput): Pro
   }
   if (!studentId) throw new ValidationError("Impossible d'attribuer un matricule libre.");
 
-  // 2. Inscription dans la classe
-  await admin.from('student_enrollments').insert({
-    school_id: schoolId,
-    student_id: studentId,
-    academic_year_id: yearId,
-    class_id: input.classId,
-    is_repeating: input.isRepeating ?? false,
-    status: 'ENROLLED',
-  });
-
-  // 3. Responsables : rechercher-ou-creer sur (school, phone) — additif §4
+  // 2 et 3 : tout ou rien. Une étape en échec retire la fiche de l'élève (et,
+  // par cascade, son inscription et ses liens) : jamais d'élève sans classe.
+  // Un compte de responsable déjà créé reste ; il sera retrouvé par son numéro.
   const guardians: EnrollResult['guardians'] = [];
-  for (const g of input.guardians) {
-    // (L'envoi d'identifiants EN ATTENTE d'un compte neuf est cree par le service d'acces.)
-    guardians.push(await attachGuardian(ctx, studentId, g));
+  try {
+    // 2. Inscription dans la classe
+    const { error: enrollError } = await admin.from('student_enrollments').insert({
+      school_id: schoolId,
+      student_id: studentId,
+      academic_year_id: yearId,
+      class_id: input.classId,
+      is_repeating: input.isRepeating ?? false,
+      status: 'ENROLLED',
+    });
+    if (enrollError) throw enrollError;
+
+    // 3. Responsables : rechercher-ou-creer sur (school, phone) — additif §4
+    for (const g of input.guardians) {
+      // (L'envoi d'identifiants EN ATTENTE d'un compte neuf est cree par le service d'acces.)
+      guardians.push(await attachGuardian(ctx, studentId, g));
+    }
+  } catch (error) {
+    const { error: undoError } = await admin.from('students').delete().eq('id', studentId).eq('school_id', schoolId);
+    if (undoError) console.error('[inscription] fiche incomplète non retirée', studentId, undoError.message);
+    throw error;
   }
 
   return {

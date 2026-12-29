@@ -1,3 +1,4 @@
+import { dbSsl } from '../../src/lib/db-ssl';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import pg from 'pg';
@@ -36,7 +37,7 @@ export type Db = pg.Client;
 export async function connect(): Promise<Db> {
   const client = new pg.Client({
     connectionString: DATABASE_URL,
-    ssl: { rejectUnauthorized: false },
+    ssl: dbSsl(),
     application_name: 'geschool-rls-tests',
   });
   await client.connect();

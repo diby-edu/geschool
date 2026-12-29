@@ -1,7 +1,7 @@
 'use server';
 
 import { redirect } from 'next/navigation';
-import { getTenantContext } from '@/lib/tenant/context';
+import { getFeatureContext } from '@/lib/tenant/feature-context';
 import { runFormAction, formValues, type FormState } from '@/lib/forms';
 import { ValidationError } from '@/lib/errors';
 import { setCouncilAverage } from './council';
@@ -23,7 +23,7 @@ export async function setCouncilAverageAction(
     const raw = String(fd.get('average') ?? '').trim().replace(',', '.');
     const average = remove ? null : Number(raw);
     if (!remove && (raw === '' || !Number.isFinite(average))) throw new ValidationError('Saisissez la moyenne retenue, par exemple 10 ou 9,5.');
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'bulletins');
     if (average !== null) {
       const { scaleMax } = await gradingParams(ctx);
       if (average < 0 || average > scaleMax) {
@@ -50,7 +50,7 @@ export async function savePreviousSchoolAction(
     const raw = String(fd.get('average') ?? '').trim().replace(',', '.');
     const average = remove ? null : Number(raw);
     if (!remove && (raw === '' || !Number.isFinite(average))) throw new ValidationError('Saisissez la moyenne, par exemple 11,25.');
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'bulletins');
     if (average !== null) {
       const { scaleMax } = await gradingParams(ctx);
       if (average < 0 || average > scaleMax) {

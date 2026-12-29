@@ -1,7 +1,7 @@
 'use server';
 
 import { redirect } from 'next/navigation';
-import { getTenantContext } from '@/lib/tenant/context';
+import { getFeatureContext } from '@/lib/tenant/feature-context';
 import { runFormAction, formValues, type FormState } from '@/lib/forms';
 import { roomSchema, roomTypeSchema } from './schemas';
 import {
@@ -49,7 +49,7 @@ const withValues =
 
 export async function createRoomAction(slug: string, _p: FormState, formData: FormData): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'rooms');
     await createRoom(ctx, parse(formData));
     redirect(`/e/${slug}/rooms?created=1`);
   }).then(withValues(formData));
@@ -57,7 +57,7 @@ export async function createRoomAction(slug: string, _p: FormState, formData: Fo
 
 export async function updateRoomAction(slug: string, id: string, _p: FormState, formData: FormData): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'rooms');
     await updateRoom(ctx, id, parse(formData));
     redirect(`/e/${slug}/rooms?updated=1`);
   }).then(withValues(formData));
@@ -65,7 +65,7 @@ export async function updateRoomAction(slug: string, id: string, _p: FormState, 
 
 export async function deleteRoomAction(slug: string, id: string, _p: FormState, _f: FormData): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'rooms');
     await deleteRoom(ctx, id);
     redirect(`/e/${slug}/rooms?deleted=1`);
   });
@@ -73,7 +73,7 @@ export async function deleteRoomAction(slug: string, id: string, _p: FormState, 
 
 export async function createRoomTypeAction(slug: string, _p: FormState, formData: FormData): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'rooms');
     await createRoomType(
       ctx,
       roomTypeSchema.parse({
@@ -94,7 +94,7 @@ export async function updateRoomTypeTracksAction(
   formData: FormData,
 ): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'rooms');
     await updateRoomTypeTracks(ctx, id, formData.getAll('tracks').map(String).filter(isTrack));
     redirect(`/e/${slug}/rooms/types?updated=1`);
   });
@@ -104,7 +104,7 @@ const isTrack = (v: string): v is Track => (TRACKS as readonly string[]).include
 
 export async function deleteRoomTypeAction(slug: string, id: string, _p: FormState, _f: FormData): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'rooms');
     await deleteRoomType(ctx, id);
     redirect(`/e/${slug}/rooms/types?deleted=1`);
   });
@@ -112,7 +112,7 @@ export async function deleteRoomTypeAction(slug: string, id: string, _p: FormSta
 
 export async function createRoomFeatureAction(slug: string, _p: FormState, formData: FormData): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'rooms');
     await createRoomFeature(ctx, roomTypeSchema.parse({ code: formData.get('code'), name: formData.get('name') }));
     redirect(`/e/${slug}/rooms/types?created=1`);
   }).then(withValues(formData));
@@ -120,7 +120,7 @@ export async function createRoomFeatureAction(slug: string, _p: FormState, formD
 
 export async function deleteRoomFeatureAction(slug: string, id: string, _p: FormState, _f: FormData): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'rooms');
     await deleteRoomFeature(ctx, id);
     redirect(`/e/${slug}/rooms/types?deleted=1`);
   });
@@ -129,7 +129,7 @@ export async function deleteRoomFeatureAction(slug: string, id: string, _p: Form
 /** Création d'une salle ou d'une série depuis l'écran « Nouvelle salle ». */
 export async function createRoomsAction(slug: string, _p: FormState, formData: FormData): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'rooms');
     const num = (key: string, fallback: number) => {
       const n = Number(formData.get(key) ?? fallback);
       return Number.isFinite(n) ? n : fallback;

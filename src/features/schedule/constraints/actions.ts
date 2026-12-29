@@ -1,7 +1,7 @@
 'use server';
 
 import { redirect } from 'next/navigation';
-import { getTenantContext } from '@/lib/tenant/context';
+import { getFeatureContext } from '@/lib/tenant/feature-context';
 import { runFormAction, type FormState } from '@/lib/forms';
 import { CONSTRAINT_SCOPES, type ConstraintScope, type ParamValues, type Severity } from './catalog';
 import { createRule, deleteRule, toggleRule, DEFAULT_WEIGHT } from './service';
@@ -24,7 +24,7 @@ function readParams(raw: FormDataEntryValue | null): ParamValues {
 
 export async function createRuleAction(slug: string, _p: FormState, fd: FormData): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'schedule');
     const scope = String(fd.get('scopeType') ?? '');
     const severity = String(fd.get('severity') ?? 'HARD') === 'SOFT' ? 'SOFT' : 'HARD';
     const weight = Number(fd.get('weight') ?? DEFAULT_WEIGHT);
@@ -49,7 +49,7 @@ export async function toggleRuleAction(
   _fd: FormData,
 ): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'schedule');
     await toggleRule(ctx, id, enabled);
     redirect(`/e/${slug}/schedule/regles?${enabled ? 'activee' : 'desactivee'}=1`);
   });
@@ -57,7 +57,7 @@ export async function toggleRuleAction(
 
 export async function deleteRuleAction(slug: string, id: string, _p: FormState, _fd: FormData): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'schedule');
     await deleteRule(ctx, id);
     redirect(`/e/${slug}/schedule/regles?supprimee=1`);
   });

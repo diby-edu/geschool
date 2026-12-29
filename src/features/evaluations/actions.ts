@@ -1,7 +1,8 @@
 'use server';
 
 import { redirect } from 'next/navigation';
-import { getTenantContext, type TenantContext } from '@/lib/tenant/context';
+import { type TenantContext } from '@/lib/tenant/context';
+import { getFeatureContext } from '@/lib/tenant/feature-context';
 import { createClient } from '@/lib/supabase/server';
 import { uniqueCode } from './code';
 import { runFormAction, formValues, type FormState } from '@/lib/forms';
@@ -25,7 +26,7 @@ import { readOptionalMode } from './optional-mode';
 
 export async function seedDefaultsAction(slug: string, _p: FormState, _fd: FormData): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'grades');
     const { scale, types } = await seedDefaults(ctx);
     redirect(`/e/${slug}/evaluations/config?seeded=${scale ? 1 : 0}-${types}`);
   });
@@ -43,7 +44,7 @@ export async function bulkTransitionAction(
   fd: FormData,
 ): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'grades');
     if (!ctx.academicYear) throw new ValidationError("Activez une année scolaire d'abord.");
     const str = (k: string): string | undefined => {
       const v = String(fd.get(k) ?? '').trim();
@@ -72,7 +73,7 @@ export async function bulkTransitionAction(
 /** Règles de calcul : ce qui compte dans une moyenne (notes en brouillon, absences). */
 export async function saveGradingPolicyAction(slug: string, _p: FormState, fd: FormData): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'grades');
     const on = (k: string): boolean => fd.get(k) === 'on' || fd.get(k) === 'true';
     await writeSettings(ctx, 'grading', {
       absentCountsAsZero: on('absentCountsAsZero'),
@@ -85,7 +86,7 @@ export async function saveGradingPolicyAction(slug: string, _p: FormState, fd: F
 
 export async function saveScaleAction(slug: string, id: string | null, _p: FormState, fd: FormData): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'grades');
     const input = gradingScaleSchema.parse({
       code: await repere(ctx, fd, id, 'grading_scales'),
       name: fd.get('name'),
@@ -104,7 +105,7 @@ export async function saveScaleAction(slug: string, id: string | null, _p: FormS
 
 export async function deleteScaleAction(slug: string, id: string, _p: FormState, _fd: FormData): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'grades');
     await deleteScale(ctx, id);
     redirect(`/e/${slug}/evaluations/config?scaledel=1`);
   });
@@ -112,7 +113,7 @@ export async function deleteScaleAction(slug: string, id: string, _p: FormState,
 
 export async function saveTypeAction(slug: string, id: string | null, _p: FormState, fd: FormData): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'grades');
     const input = assessmentTypeSchema.parse({
       code: await repere(ctx, fd, id, 'assessment_types'),
       name: fd.get('name'),
@@ -127,7 +128,7 @@ export async function saveTypeAction(slug: string, id: string | null, _p: FormSt
 
 export async function deleteTypeAction(slug: string, id: string, _p: FormState, _fd: FormData): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'grades');
     await deleteType(ctx, id);
     redirect(`/e/${slug}/evaluations/config?typedel=1`);
   });
@@ -151,7 +152,7 @@ function parseAssessment(fd: FormData) {
 
 export async function createAssessmentAction(slug: string, _p: FormState, fd: FormData): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'grades');
     if (!ctx.academicYear) throw new ValidationError("Activez une année scolaire d'abord.");
     const id = await createAssessment(ctx, ctx.academicYear.id, parseAssessment(fd));
     redirect(`/e/${slug}/evaluations/${id}`);
@@ -160,7 +161,7 @@ export async function createAssessmentAction(slug: string, _p: FormState, fd: Fo
 
 export async function updateAssessmentAction(slug: string, id: string, _p: FormState, fd: FormData): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'grades');
     if (!ctx.academicYear) throw new ValidationError("Activez une année scolaire d'abord.");
     await updateAssessment(ctx, ctx.academicYear.id, id, parseAssessment(fd));
     redirect(`/e/${slug}/evaluations/${id}?updated=1`);
@@ -169,7 +170,7 @@ export async function updateAssessmentAction(slug: string, id: string, _p: FormS
 
 export async function deleteAssessmentAction(slug: string, id: string, _p: FormState, _fd: FormData): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'grades');
     await deleteAssessment(ctx, id);
     redirect(`/e/${slug}/evaluations?deleted=1`);
   });
@@ -183,7 +184,7 @@ export async function transitionAssessmentAction(
   _fd: FormData,
 ): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'grades');
     await transitionAssessment(ctx, id, action);
     redirect(`/e/${slug}/evaluations/${id}?status=1`);
   });
@@ -193,7 +194,7 @@ export async function transitionAssessmentAction(
 
 export async function saveGradesAction(slug: string, id: string, _p: FormState, fd: FormData): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'grades');
     const studentIds = String(fd.get('studentIds') ?? '').split(',').filter(Boolean);
     const entries: GradeEntry[] = studentIds.map((sid) => {
       const rawScore = String(fd.get(`score_${sid}`) ?? '').trim().replace(',', '.');

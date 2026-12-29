@@ -14,6 +14,7 @@
  * Le fichier produit est VERSIONNE : la CI type le projet sans acces a la base.
  */
 
+import { dbSsl } from './db-ssl.mjs';
 import { existsSync, writeFileSync, readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -66,7 +67,7 @@ const SCALARS = {
 
 const client = new pg.Client({
   connectionString: url,
-  ssl: { rejectUnauthorized: false },
+  ssl: dbSsl,
   application_name: 'geschool-gen-types',
 });
 

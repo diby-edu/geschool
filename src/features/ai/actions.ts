@@ -1,7 +1,7 @@
 'use server';
 
 import { redirect } from 'next/navigation';
-import { getTenantContext } from '@/lib/tenant/context';
+import { getFeatureContext } from '@/lib/tenant/feature-context';
 import { runFormAction, type FormState } from '@/lib/forms';
 import { isAppError } from '@/lib/errors';
 import { suggestAppreciation, saveAppreciation } from './appreciation';
@@ -22,7 +22,7 @@ function isRedirect(error: unknown): boolean {
  */
 export async function suggestAppreciationAction(slug: string, bulletinId: string, _p: FormState, _fd: FormData): Promise<FormState> {
   try {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'bulletins');
     const { text, source } = await suggestAppreciation(ctx, bulletinId);
     return { values: { suggestion: text, source } };
   } catch (error) {
@@ -35,7 +35,7 @@ export async function suggestAppreciationAction(slug: string, bulletinId: string
 
 export async function saveAppreciationAction(slug: string, bulletinId: string, _p: FormState, fd: FormData): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'bulletins');
     await saveAppreciation(ctx, bulletinId, String(fd.get('appreciation') ?? ''));
     redirect(`/e/${slug}/bulletins/${bulletinId}?appreciation=1`);
   });

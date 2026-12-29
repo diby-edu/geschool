@@ -1,7 +1,7 @@
 'use server';
 
 import { redirect } from 'next/navigation';
-import { getTenantContext } from '@/lib/tenant/context';
+import { getFeatureContext } from '@/lib/tenant/feature-context';
 import { runFormAction, type FormState } from '@/lib/forms';
 import { writeSettings } from '@/features/settings/school-settings';
 import { roomPolicyPatch, type CapacityRule, type RoomMode } from './policy';
@@ -12,7 +12,7 @@ import { createRoomRule, deleteRoomRule } from './weekly-availability';
 /** Salle habituelle d'une classe : la donner, la changer ou la retirer. */
 export async function assignRoomAction(slug: string, classId: string, _p: FormState, fd: FormData): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'rooms');
     const roomId = String(fd.get('roomId') ?? '').trim();
     const r = await assignRoom(ctx, classId, roomId || null);
     const params = new URLSearchParams({ onglet: 'affectation' });
@@ -27,7 +27,7 @@ export async function assignRoomAction(slug: string, classId: string, _p: FormSt
 /** Réglage de l'établissement : mode d'occupation et règle de capacité. */
 export async function updateRoomPolicyAction(slug: string, _p: FormState, fd: FormData): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'rooms');
     const mode = String(fd.get('mode') ?? 'MIXED') as RoomMode;
     const capacity = String(fd.get('capacity') ?? 'WARN') as CapacityRule;
     await writeSettings(ctx, 'schedule', roomPolicyPatch({ mode, capacity }));
@@ -38,7 +38,7 @@ export async function updateRoomPolicyAction(slug: string, _p: FormState, fd: Fo
 /** Fermer une salle sur une période (travaux, examens, prêt). */
 export async function createClosureAction(slug: string, roomId: string, _p: FormState, fd: FormData): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'rooms');
     const affected = await createClosure(ctx, {
       roomId,
       startsOn: String(fd.get('startsOn') ?? ''),
@@ -51,7 +51,7 @@ export async function createClosureAction(slug: string, roomId: string, _p: Form
 
 export async function deleteClosureAction(slug: string, roomId: string, id: string, _p: FormState, _fd: FormData): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'rooms');
     await deleteClosure(ctx, id);
     redirect(`/e/${slug}/rooms/${roomId}?rouverte=1`);
   });
@@ -66,7 +66,7 @@ export async function moveOccurrenceRoomAction(
   fd: FormData,
 ): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'rooms');
     const target = String(fd.get('targetRoomId') ?? '').trim();
     await moveOccurrenceRoom(ctx, occurrenceId, target || null);
     redirect(`/e/${slug}/rooms/${roomId}?deplacee=1`);
@@ -76,7 +76,7 @@ export async function moveOccurrenceRoomAction(
 /** Indisponibilité qui revient chaque semaine (salle prêtée, club, réunion). */
 export async function createRoomRuleAction(slug: string, roomId: string, _p: FormState, fd: FormData): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'rooms');
     await createRoomRule(ctx, {
       roomId,
       dayOfWeek: Number(fd.get('dayOfWeek') ?? 1),
@@ -90,7 +90,7 @@ export async function createRoomRuleAction(slug: string, roomId: string, _p: For
 
 export async function deleteRoomRuleAction(slug: string, roomId: string, id: string, _p: FormState, _fd: FormData): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'rooms');
     await deleteRoomRule(ctx, id);
     redirect(`/e/${slug}/rooms/${roomId}?regle_levee=1`);
   });

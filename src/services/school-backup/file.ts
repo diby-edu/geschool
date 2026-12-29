@@ -8,6 +8,7 @@ import { createGunzip } from 'node:zlib';
 import { createInterface } from 'node:readline';
 import { Client } from 'pg';
 import { serverEnv } from '@/lib/env';
+import { dbSsl } from '@/lib/db-ssl';
 import { BACKUP_FORMAT, BACKUP_FORMAT_VERSION } from '@/features/school-backup/catalog';
 
 /**
@@ -60,7 +61,7 @@ export const isSchoolBackupFile = (name: string) => /^[a-z0-9-]+-\d{8}-\d{4}(-[a
 
 /** Connexion directe à la base (le rôle du serveur passe outre les règles d'accès : chaque requête filtre l'école elle-même). */
 export async function openDb(): Promise<Client> {
-  const db = new Client({ connectionString: serverEnv().DATABASE_URL, ssl: { rejectUnauthorized: false }, application_name: 'geschool-sauvegardes' });
+  const db = new Client({ connectionString: serverEnv().DATABASE_URL, ssl: dbSsl(), application_name: 'geschool-sauvegardes' });
   await db.connect();
   return db;
 }

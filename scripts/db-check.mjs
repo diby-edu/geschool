@@ -19,6 +19,7 @@
  *   Direct              db.<ref>.supabase.co:5432                 IPv6 seul
  */
 
+import { dbSsl } from './db-ssl.mjs';
 import { existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -106,7 +107,7 @@ console.log('');
 
 const client = new pg.Client({
   connectionString: raw,
-  ssl: { rejectUnauthorized: false },
+  ssl: dbSsl,
   connectionTimeoutMillis: 15000,
   application_name: 'geschool-db-check',
 });

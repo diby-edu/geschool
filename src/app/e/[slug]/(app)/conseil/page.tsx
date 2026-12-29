@@ -1,3 +1,4 @@
+import { requireFeature } from '@/lib/permissions/guard';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -37,6 +38,7 @@ export default async function CouncilPage({
   const { slug } = await params;
   const sp = await searchParams;
   const ctx = await getTenantContext(slug);
+  requireFeature(ctx, 'bulletins');
   const classId = typeof sp.class === 'string' ? sp.class : '';
   const periodId = typeof sp.period === 'string' ? sp.period : '';
   if (!classId || !periodId) {

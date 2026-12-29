@@ -2,6 +2,7 @@ import 'server-only';
 
 import type { PgBoss } from 'pg-boss';
 import { serverEnv } from '@/lib/env';
+import { dbSsl } from '@/lib/db-ssl';
 
 /**
  * Confier un travail long au worker (pg-boss) depuis le site : une sauvegarde
@@ -20,7 +21,7 @@ async function boss() {
   bossPromise ??= (async () => {
     const env = serverEnv();
     const { PgBoss: Boss } = await import('pg-boss');
-    const b = new Boss({ connectionString: env.DATABASE_URL, schema: env.PGBOSS_SCHEMA, ssl: { rejectUnauthorized: false }, application_name: 'geschool-web', max: 2 });
+    const b = new Boss({ connectionString: env.DATABASE_URL, schema: env.PGBOSS_SCHEMA, ssl: dbSsl(), application_name: 'geschool-web', max: 2 });
     b.on('error', (e: unknown) => console.error('[file] erreur pg-boss', e));
     await b.start();
     return b;

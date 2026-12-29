@@ -1,3 +1,4 @@
+import { featureEnabled } from '@/lib/modules/features';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getTenantContext } from '@/lib/tenant/context';
@@ -40,6 +41,7 @@ export default async function StudentsPage({
   const { slug } = await params;
   const sp = await searchParams;
   const ctx = await getTenantContext(slug);
+  const canExport = hasPermission(ctx, 'students.export') && featureEnabled(ctx.disabledFeatures, 'import_export');
   requirePageAccess(ctx, 'students.view');
   const base = `/e/${slug}/students`;
 
@@ -92,7 +94,7 @@ export default async function StudentsPage({
     const more: MoreMenuItem[] = [];
     if (hasPermission(ctx, 'students.create')) more.push({ label: 'Réinscription', href: `${base}/reinscription` });
     if (hasPermission(ctx, 'students.create')) more.push({ label: 'Importer / exporter', href: `/e/${slug}/import?type=students` });
-    if (hasPermission(ctx, 'students.export')) more.push({ label: 'Exporter la liste (CSV)', href: `${base}/export${pick(sp.q) ? `?q=${encodeURIComponent(pick(sp.q))}` : ''}`, download: true });
+    if (canExport) more.push({ label: 'Exporter la liste (CSV)', href: `${base}/export${pick(sp.q) ? `?q=${encodeURIComponent(pick(sp.q))}` : ''}`, download: true });
 
     const rowsOut: React.ReactNode[] = [];
     let last = '';
@@ -248,7 +250,7 @@ export default async function StudentsPage({
                 <Button variant="ghost">Réinscription</Button>
               </Link>
             ) : null}
-            {hasPermission(ctx, 'students.export') ? (
+            {canExport ? (
               // Route de telechargement (pas une page) : un <a> simple, sans prefetch.
               <a href={`${base}/export${listParams.q ? `?q=${encodeURIComponent(listParams.q)}` : ''}`} download>
                 <Button variant="secondary">

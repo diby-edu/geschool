@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { getTenantContext } from '@/lib/tenant/context';
+import { getFeatureContext } from '@/lib/tenant/feature-context';
 import { runFormAction, type FormState } from '@/lib/forms';
 import { ValidationError } from '@/lib/errors';
 import { requestCorrection, decideCorrection } from './corrections';
@@ -16,7 +16,7 @@ import { requestCorrection, decideCorrection } from './corrections';
 
 export async function requestCorrectionAction(slug: string, _p: FormState, fd: FormData): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'grades');
     const gradeId = String(fd.get('gradeId') ?? '');
     if (!gradeId) throw new ValidationError('Note introuvable.');
     const brut = String(fd.get('newScore') ?? '').replace(',', '.').trim();
@@ -43,7 +43,7 @@ export async function requestCorrectionAction(slug: string, _p: FormState, fd: F
 
 export async function acceptCorrectionAction(slug: string, id: string, _p: FormState): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'grades');
     const status = await decideCorrection(ctx, id, true);
     revalidatePath(`/e/${slug}/evaluations/corrections`);
     redirect(`/e/${slug}/evaluations/corrections?decide=${status.toLowerCase()}`);
@@ -57,7 +57,7 @@ export async function refuseCorrectionAction(
   fd: FormData,
 ): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'grades');
     const motif = String(fd.get('decisionReason') ?? '').trim();
     if (motif.length < 5) {
       throw new ValidationError('Dites pourquoi vous refusez : votre motif figurera au journal, à côté de la demande.');
@@ -76,7 +76,7 @@ export async function overrideCorrectionAction(
   fd: FormData,
 ): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'grades');
     const motif = String(fd.get('decisionReason') ?? '').trim();
     if (motif.length < 5) {
       throw new ValidationError(

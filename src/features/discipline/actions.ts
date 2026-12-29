@@ -2,7 +2,7 @@
 
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
-import { getTenantContext } from '@/lib/tenant/context';
+import { getFeatureContext } from '@/lib/tenant/feature-context';
 import { runFormAction, formValues, type FormState } from '@/lib/forms';
 import {
   createIncidentType,
@@ -49,7 +49,7 @@ const namedSchema = z.object({
 
 export async function reportIncidentAction(slug: string, _p: FormState, fd: FormData): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'discipline');
     const input = incidentSchema.parse({
       studentId: fd.get('studentId'),
       incidentTypeId: fd.get('incidentTypeId'),
@@ -70,7 +70,7 @@ export async function setIncidentStatusAction(
   _fd: FormData,
 ): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'discipline');
     await setIncidentStatus(ctx, id, status);
     redirect(`/e/${slug}/discipline?maj=1`);
   });
@@ -78,7 +78,7 @@ export async function setIncidentStatusAction(
 
 export async function deleteIncidentAction(slug: string, id: string, _p: FormState, _fd: FormData): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'discipline');
     await deleteIncident(ctx, id);
     redirect(`/e/${slug}/discipline?supprime=1`);
   });
@@ -91,7 +91,7 @@ export async function decideSanctionAction(
   fd: FormData,
 ): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'discipline');
     const input = sanctionSchema.parse({
       studentId: fd.get('studentId'),
       sanctionTypeId: fd.get('sanctionTypeId'),
@@ -119,7 +119,7 @@ export async function setSanctionStatusAction(
   _fd: FormData,
 ): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'discipline');
     await setSanctionStatus(ctx, id, status);
     redirect(`/e/${slug}/discipline?maj=1`);
   });
@@ -129,7 +129,7 @@ export async function setSanctionStatusAction(
 
 export async function createIncidentTypeAction(slug: string, _p: FormState, fd: FormData): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'discipline');
     const base = namedSchema.parse({ code: fd.get('code'), name: fd.get('name') });
     const points = Number(fd.get('points') ?? 0);
     await createIncidentType(ctx, { ...base, points: Number.isFinite(points) ? Math.max(0, Math.min(100, points)) : 0 });
@@ -139,7 +139,7 @@ export async function createIncidentTypeAction(slug: string, _p: FormState, fd: 
 
 export async function createSanctionTypeAction(slug: string, _p: FormState, fd: FormData): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'discipline');
     const base = namedSchema.parse({ code: fd.get('code'), name: fd.get('name') });
     await createSanctionType(ctx, { ...base, needsDates: fd.get('needsDates') != null });
     redirect(`/e/${slug}/discipline/config?created=1`);
@@ -148,7 +148,7 @@ export async function createSanctionTypeAction(slug: string, _p: FormState, fd: 
 
 export async function deleteIncidentTypeAction(slug: string, id: string, _p: FormState, _fd: FormData): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'discipline');
     await deleteIncidentType(ctx, id);
     redirect(`/e/${slug}/discipline/config?deleted=1`);
   });
@@ -156,7 +156,7 @@ export async function deleteIncidentTypeAction(slug: string, id: string, _p: For
 
 export async function deleteSanctionTypeAction(slug: string, id: string, _p: FormState, _fd: FormData): Promise<FormState> {
   return runFormAction(async () => {
-    const ctx = await getTenantContext(slug);
+    const ctx = await getFeatureContext(slug, 'discipline');
     await deleteSanctionType(ctx, id);
     redirect(`/e/${slug}/discipline/config?deleted=1`);
   });
