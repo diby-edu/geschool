@@ -43,7 +43,9 @@ function toRow(ctx: TenantContext, input: TeacherInput, sessionMinutes: number) 
     phone_e164: phone,
     email: input.email || null,
     address: input.address || null,
-    specialty: input.specialty || null,
+    // Le formulaire ne la saisit plus (déduite des matières cochées) ; l'import
+    // peut encore la fournir.
+    ...(input.specialty !== undefined ? { specialty: input.specialty || null } : {}),
     employment_type: input.employmentType,
     status: input.status,
     hire_date: input.hireDate || null,
@@ -114,4 +116,31 @@ export async function archiveTeacher(ctx: TenantContext, id: string): Promise<vo
   if (error) throw error;
   if (!data) throw new NotFoundError('Enseignant introuvable.');
   await audit(ctx, { action: 'teachers.archive', module: 'teachers', entityType: 'teacher', entityId: id });
+}
+
+/**
+ * Remplace les matières qu'un enseignant sait enseigner. La grille
+ * d'affectation les propose en premier pour ces matières.
+ */
+export async function setTeacherSubjects(ctx: TenantContext, teacherId: string, subjectIds: string[]): Promise<void> {
+  const supabase = await createClient();
+  const wanted = [...new Set(subjectIds)];
+  const del = supabase.from('teacher_subjects').delete().eq('school_id', ctx.school.id).eq('teacher_id', teacherId);
+  const { error: delError } = wanted.length > 0 ? await del.not('subject_id', 'in', `(${wanted.join(',')})`) : await del;
+  if (delError) throw delError;
+  if (wanted.length === 0) return;
+  const { error } = await supabase.from('teacher_subjects').upsert(
+    wanted.map((subject_id, i) => ({ school_id: ctx.school.id, teacher_id: teacherId, subject_id, is_primary: i === 0 })),
+    { onConflict: 'teacher_id,subject_id', ignoreDuplicates: true },
+  );
+  if (error) throw error;
+
+  // Les matières cochées sont sa spécialité : c'est elle qu'affichent la
+  // recherche, les emplois du temps imprimés et le tableau de bord.
+  const { data: names } = await supabase.from('subjects').select('name').eq('school_id', ctx.school.id).in('id', wanted).order('name');
+  const specialty = (names ?? []).map((n) => n.name).join(', ').slice(0, 120);
+  if (specialty) {
+    const { error: specError } = await supabase.from('teachers').update({ specialty }).eq('school_id', ctx.school.id).eq('id', teacherId);
+    if (specError) throw specError;
+  }
 }

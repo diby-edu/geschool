@@ -62,7 +62,7 @@ export function LoginTabs({
                 className="rounded-[--radius-card] px-3 py-2 font-medium transition-colors focus-visible:outline-2"
                 style={
                   active
-                    ? { background: 'var(--color-brand)', color: '#fff' }
+                    ? { background: 'var(--color-brand)', color: 'var(--color-brand-foreground)' }
                     : { color: 'var(--muted-foreground)' }
                 }
               >

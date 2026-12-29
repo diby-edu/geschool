@@ -38,7 +38,8 @@ export async function createStaffAction(slug: string, _prev: FormState, fd: Form
     const ctx = await getTenantContext(slug);
     const input = staffSchema.parse({ ...fields(fd), phone: fd.get('phone') ?? '', functions: fd.getAll('functions') });
     const result = await createStaff(ctx, input);
-    redirect(`/e/${slug}/personnel/${result.userId}?${result.outcome === 'CREATED' ? 'created' : 'linked'}=1`);
+    // Retour à la liste du personnel (remarque du 01/11), avec le message.
+    redirect(`/e/${slug}/personnel?${result.outcome === 'CREATED' ? 'created' : 'linked'}=1`);
   }).then(withValues(fd));
 }
 

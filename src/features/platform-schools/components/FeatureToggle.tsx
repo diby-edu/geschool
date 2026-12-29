@@ -34,7 +34,7 @@ export function FeatureToggle({
                 className="ml-1 rounded-full px-2 py-0.5 text-[11px] font-bold"
                 style={
                   row.enabled
-                    ? { backgroundColor: 'var(--color-brand-muted)', color: 'var(--color-brand)' }
+                    ? { backgroundColor: 'var(--color-brand-muted)', color: 'var(--color-brand-ink)' }
                     : { backgroundColor: 'var(--muted)', color: 'var(--muted-foreground)' }
                 }
               >

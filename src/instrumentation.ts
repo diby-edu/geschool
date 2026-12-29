@@ -32,4 +32,12 @@ export async function onRequestError(
     digest: e?.digest ?? null,
     detail: `${context.routeType}\n${(e?.stack ?? '').slice(0, 3000)}`,
   });
+  // Et dans le mouchard du test complet, quand il est allumé (0174).
+  const { recordEvent } = await import('./services/test-journal');
+  await recordEvent({
+    kind: 'server_error',
+    message: e?.message ?? String(error),
+    path: request.path,
+    detail: { method: request.method, route: context.routePath, type: context.routeType, digest: e?.digest ?? null, stack: (e?.stack ?? '').slice(0, 2000) },
+  });
 }

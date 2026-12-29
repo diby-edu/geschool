@@ -9,6 +9,7 @@ import { DataTable, type Column } from '@/components/data-table/DataTable';
 import { SearchBar } from '@/components/data-table/SearchBar';
 import { PageHeader, EmptyState } from '@/components/layout/PageHeader';
 import { Flash } from '@/components/ui/flash';
+import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { ListFilters } from '@/components/data-table/ListFilters';
 import { MoreMenu, type MoreMenuItem } from '@/components/ui/more-menu';
@@ -181,6 +182,7 @@ export default async function StudentsPage({
                     <th className="px-4 py-2.5">{sortHead('matricule', 'Matricule')}</th>
                     <th className="px-4 py-2.5">{sortHead('classe', 'Classe')}</th>
                     <th className="px-4 py-2.5">Sexe</th>
+                    <th className="px-4 py-2.5">Âge</th>
                     <th className="px-4 py-2.5">Affectation</th>
                     <th className="px-4 py-2.5">Situation</th>
                     <th className="px-4 py-2.5">Parent</th>
@@ -229,6 +231,13 @@ export default async function StudentsPage({
   return (
     <div className="mx-auto max-w-4xl">
       <Flash searchParams={sp} />
+      {typeof sp.inscrit === 'string' ? (
+        <div className="mb-4">
+          <Alert tone="success">
+            Élève inscrit : <b>{sp.inscrit}</b>.{typeof sp.avertissement === 'string' ? <> {sp.avertissement}</> : null}
+          </Alert>
+        </div>
+      ) : null}
       <PageHeader
         title="Élèves"
         description={`Année ${ctx.academicYear.name}`}
@@ -295,7 +304,8 @@ function StudentLine({ r, href, color }: { r: StudentListRow; href: string | nul
       </td>
       <td className="px-4 py-2 font-mono text-xs">{r.matricule}</td>
       <td className="px-4 py-2">{r.class_name ? pill(`${color}1a`, color, r.class_name) : <span className="text-[color:var(--muted-foreground)]">—</span>}</td>
-      <td className="px-4 py-2">{r.gender === 'F' ? 'Fille' : r.gender === 'M' ? 'Garçon' : <span className="text-[color:var(--muted-foreground)]">—</span>}</td>
+      <td className="px-4 py-2">{r.gender === 'F' ? 'Femme' : r.gender === 'M' ? 'Homme' : <span className="text-[color:var(--muted-foreground)]">—</span>}</td>
+      <td className="px-4 py-2 whitespace-nowrap">{r.age ?? <span className="text-[color:var(--muted-foreground)]">—</span>}</td>
       <td className="px-4 py-2">
         {r.is_state_assigned === null ? (
           <span className="text-[color:var(--muted-foreground)]" title="Non renseignée">—</span>

@@ -3,8 +3,7 @@ import { notFound } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { SchoolLoginForm } from '@/features/auth/components/SchoolLoginForm';
 import { resolveSchoolBySlug } from '@/features/auth/service';
-import { displayFont, brandSans } from '@/lib/fonts';
-import '@/app/marketing.css';
+import { AuthFrame } from '@/components/layout/AuthFrame';
 
 export async function generateMetadata({
   params,
@@ -23,15 +22,7 @@ export default async function SchoolLoginPage({ params }: { params: Promise<{ sl
   if (!school) notFound();
 
   return (
-    <div className={`mkt ${displayFont.variable} ${brandSans.variable}`}>
-      <div className="mkt-aurora"><i /><i /><i /><i /></div>
-      <main className="mkt-z flex min-h-dvh items-center justify-center px-4 py-10">
-        <div className="w-full max-w-sm">
-          <div className="mb-6 text-center">
-            <p className="mkt-display" style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--mkt-brand)' }}>
-              {school.name}
-            </p>
-          </div>
+    <AuthFrame schoolName={school.name}>
           <Card>
             <CardHeader>
               <CardTitle>Espace de l&apos;établissement</CardTitle>
@@ -43,8 +34,6 @@ export default async function SchoolLoginPage({ params }: { params: Promise<{ sl
               <SchoolLoginForm slug={slug} />
             </CardContent>
           </Card>
-        </div>
-      </main>
-    </div>
+    </AuthFrame>
   );
 }

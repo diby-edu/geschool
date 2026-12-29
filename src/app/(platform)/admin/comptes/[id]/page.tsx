@@ -60,7 +60,7 @@ export default async function PlatformAccountPage({
     <div className="mx-auto max-w-5xl space-y-5">
       <section
         className="relative overflow-hidden rounded-[1.75rem] p-6 text-white shadow-sm"
-        style={{ background: 'linear-gradient(115deg, #3730a3 0%, #6d28d9 52%, #c026d3 100%)' }}
+        style={{ background: 'radial-gradient(circle at 85% 10%, rgba(233,162,59,0.22) 0, transparent 42%), linear-gradient(115deg, #0e2a25 0%, #163c35 55%, #24524a 100%)' }}
       >
         <p className="text-xs font-bold uppercase tracking-wider opacity-80">Compte créé le {jour(a.createdAt)}</p>
         <h1 className="mt-1 text-3xl font-extrabold tracking-tight">{a.name}</h1>
@@ -102,7 +102,7 @@ export default async function PlatformAccountPage({
               title={s.name}
               sub={s.roles.map((r) => roleLabel(r as RoleCode)).join(', ') || 'Aucune fonction'}
               right={
-                <Link href={`/admin/etablissements/${s.schoolId}?onglet=personnes`} className="text-sm font-bold text-[color:var(--color-brand)] hover:underline">
+                <Link href={`/admin/etablissements/${s.schoolId}?onglet=personnes`} className="text-sm font-bold text-[color:var(--color-brand-ink)] hover:underline">
                   Fiche de l’école
                 </Link>
               }

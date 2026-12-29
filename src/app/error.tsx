@@ -16,6 +16,8 @@ export default function GlobalError({
 }) {
   useEffect(() => {
     console.error('[error-boundary]', error);
+    // Mouchard du test (0174) : la page « Une erreur est survenue » est notée.
+    setTimeout(() => dispatchEvent(new CustomEvent('mouchard', { detail: { kind: 'page_error', message: `Page « Erreur » : ${error.message}${error.digest ? ` (${error.digest})` : ''}` } })), 0);
   }, [error]);
 
   return (

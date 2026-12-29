@@ -41,7 +41,7 @@ export function MyWeekSchedule({ slots }: { slots: MyScheduleSlot[] }) {
                 className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[--radius-card] border px-3 py-2 text-sm"
                 style={{ backgroundColor: 'var(--surface)' }}
               >
-                <span className="font-mono text-xs font-semibold tabular-nums text-[color:var(--color-brand)]">
+                <span className="font-mono text-xs font-semibold tabular-nums text-[color:var(--color-brand-ink)]">
                   {s.startsAt}–{s.endsAt}
                 </span>
                 <span className="font-semibold">{s.className}</span>

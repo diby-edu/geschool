@@ -65,7 +65,7 @@ function SessionRow({ s, tz, base, sp }: { s: DaySession; tz: string; base: stri
         </p>
         <p className={`text-[11px] ${muted}`}>
           {s.teacher_id ? (
-            <Link href={dashHref(base, sp, { panel: 'teacher', tid: s.teacher_id, tp: null, ptab: null })} scroll={false} className="border-b border-dashed border-current font-bold hover:text-[color:var(--color-brand)]">
+            <Link href={dashHref(base, sp, { panel: 'teacher', tid: s.teacher_id, tp: null, ptab: null })} scroll={false} className="border-b border-dashed border-current font-bold hover:text-[color:var(--color-brand-ink)]">
               {s.teacher_name ?? 'Enseignant'}
             </Link>
           ) : (
@@ -216,7 +216,7 @@ function NoCallPanel({ p, day, base, sp, tz, now }: { p: Extract<PanelData, { ki
                   <li key={i}>
                     {hhmm(s.starts_at, tz)}–{hhmm(s.ends_at, tz)} · {s.subject ?? '—'} ·{' '}
                     {s.teacher_id ? (
-                      <Link href={dashHref(base, sp, { panel: 'teacher', tid: s.teacher_id, tp: null, ptab: null })} scroll={false} className="border-b border-dashed border-current font-bold hover:text-[color:var(--color-brand)]">
+                      <Link href={dashHref(base, sp, { panel: 'teacher', tid: s.teacher_id, tp: null, ptab: null })} scroll={false} className="border-b border-dashed border-current font-bold hover:text-[color:var(--color-brand-ink)]">
                         {s.teacher ?? 'Enseignant'}
                       </Link>
                     ) : (
@@ -267,7 +267,7 @@ function TeacherPanel({ p, slug, canOpenFile, base, sp, tz }: { p: Extract<Panel
         </div>
       </div>
       {canOpenFile ? (
-        <Link href={`/e/${slug}/teachers/${d.teacher_id}`} className="mt-2 inline-block text-sm font-bold text-[color:var(--color-brand)] hover:underline">
+        <Link href={`/e/${slug}/teachers/${d.teacher_id}`} className="mt-2 inline-block text-sm font-bold text-[color:var(--color-brand-ink)] hover:underline">
           Ouvrir la fiche enseignant →
         </Link>
       ) : null}

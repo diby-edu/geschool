@@ -15,7 +15,7 @@ export const teacherSchema = z.object({
     .transform((v) => v.toUpperCase().replace(/\s+/g, '')),
   firstName: z.string().trim().min(1, 'Prénom requis.').max(80),
   lastName: z.string().trim().min(1, 'Nom requis.').max(80),
-  gender: z.enum(['M', 'F', 'OTHER']).optional().or(z.literal('')),
+  gender: z.enum(['M', 'F']).optional().or(z.literal('')),
   birthDate: date,
   phone: z.string().trim().max(30).optional().or(z.literal('')),
   email: z.email('Email invalide.').optional().or(z.literal('')),

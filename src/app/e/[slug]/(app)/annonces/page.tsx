@@ -54,7 +54,7 @@ export default async function AnnouncementsPage({
                       {a.expires_at ? ` · expire le ${a.expires_at}` : ''}
                     </p>
                   </div>
-                  <Link href={`${base}/${a.id}`} className="text-sm text-[color:var(--color-brand)] hover:underline">Ouvrir</Link>
+                  <Link href={`${base}/${a.id}`} className="text-sm text-[color:var(--color-brand-ink)] hover:underline">Ouvrir</Link>
                 </CardContent>
               </Card>
             </li>

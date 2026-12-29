@@ -22,8 +22,8 @@ const TRACK_ORDER = ['GENERAL', 'TECHNIQUE', 'PROFESSIONNEL'];
 /**
  * Nouvelle classe, ou toute une série d'un coup (« quinze sixièmes »).
  *
- * L'ordre d'enseignement ne sert qu'à filtrer les niveaux ; il disparaît quand
- * l'école n'en a qu'un. Les noms exacts sont montrés avant de valider : on ne
+ * L'ordre d'enseignement vient en premier et filtre les niveaux ; avec un seul
+ * ordre, il est déjà choisi. Les noms exacts sont montrés avant de valider : on ne
  * crée pas quinze classes à l'aveugle.
  */
 export function ClassCreateForm({
@@ -77,25 +77,24 @@ export function ClassCreateForm({
         <form action={formAction} className="space-y-5">
           {state.error ? <Alert tone="error">{state.error}</Alert> : null}
 
-          {single ? null : (
-            <Field label="Ordre d’enseignement" htmlFor="track" required>
-              <Select
-                id="track"
-                value={track}
-                onChange={(e) => {
-                  setTrack(e.target.value);
-                  setLevelId('');
-                }}
-              >
-                <option value="">— Sélectionner —</option>
-                {tracks.map((t) => (
-                  <option key={t} value={t}>
-                    {TRACK_LABEL[t] ?? t}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-          )}
+          {/* Toujours le premier champ, même avec un seul ordre (remarque du 01/11). */}
+          <Field label="Ordre d’enseignement" htmlFor="track" required>
+            <Select
+              id="track"
+              value={track}
+              onChange={(e) => {
+                setTrack(e.target.value);
+                setLevelId('');
+              }}
+            >
+              <option value="">— Sélectionner —</option>
+              {tracks.map((t) => (
+                <option key={t} value={t}>
+                  {TRACK_LABEL[t] ?? t}
+                </option>
+              ))}
+            </Select>
+          </Field>
 
           <Field
             label="Niveau"
@@ -279,7 +278,7 @@ function ModeCard({
           : { backgroundColor: 'var(--surface)' }
       }
     >
-      <span className="block text-sm font-bold" style={selected ? { color: 'var(--color-brand)' } : undefined}>
+      <span className="block text-sm font-bold" style={selected ? { color: 'var(--color-brand-ink)' } : undefined}>
         {title}
       </span>
       <span className="block text-xs text-[color:var(--muted-foreground)]">{hint}</span>

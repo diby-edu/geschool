@@ -5,7 +5,8 @@ import { getTenantContext } from '@/lib/tenant/context';
 import { requirePageAccess } from '@/lib/permissions/guard';
 import { hasPermission } from '@/lib/permissions';
 import { schoolSessionMinutes } from '@/features/teachers/service';
-import { getTeacher } from '@/features/teachers/queries';
+import { getTeacher, listSubjectChoices, teacherSubjectIds } from '@/features/teachers/queries';
+import { schoolTracks } from '@/features/structure/queries';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { TeacherForm } from '@/features/teachers/components/TeacherForm';
 import { ConfirmSubmit } from '@/components/ui/confirm-submit';
@@ -30,8 +31,13 @@ export default async function EditTeacherPage({
   const ctx = await getTenantContext(slug);
   requirePageAccess(ctx, 'teachers.update');
 
-  const teacher = await getTeacher(ctx, id);
-  const contraintes = await listTeacherRules(ctx, id);
+  const [teacher, contraintes, subjects, tracks, subjectIds] = await Promise.all([
+    getTeacher(ctx, id),
+    listTeacherRules(ctx, id),
+    listSubjectChoices(ctx),
+    schoolTracks(ctx),
+    teacherSubjectIds(ctx, id),
+  ]);
   const canAvailability = hasPermission(ctx, 'teachers.manage_availability');
   // Une séance dure ce que dure un créneau : le service se lit dans cette unité.
   const sessionMinutes = await schoolSessionMinutes(ctx);
@@ -53,6 +59,9 @@ export default async function EditTeacherPage({
       <TeacherForm
         action={updateTeacherAction.bind(null, slug, id)}
         submitLabel="Enregistrer"
+        subjects={subjects}
+        schoolTracks={tracks}
+        defaultSubjectIds={subjectIds}
         defaultValues={{
           staffNumber: teacher.staff_number,
           firstName: teacher.first_name,

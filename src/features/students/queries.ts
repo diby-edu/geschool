@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import type { TenantContext } from '@/lib/tenant/context';
 import type { ListParams } from '@/lib/query/list';
 import { formatPhoneForDisplay } from '@/lib/auth/identifier';
+import { ageLabel } from '@/lib/age';
 
 export type StudentRow = {
   id: string;
@@ -97,6 +98,8 @@ export type StudentListRow = {
   first_name: string;
   last_name: string;
   gender: 'M' | 'F' | 'OTHER' | null;
+  /** « 12 ans », ou null sans date de naissance. */
+  age: string | null;
   is_state_assigned: boolean | null;
   is_repeating: boolean;
   /** Aucune inscription dans l'école une année précédente. */
@@ -150,10 +153,16 @@ export async function listStudentsPage(
     throw error;
   }
   const res = data as unknown as { total: number; rows: StudentListRow[] };
+  const ids = res.rows.map((r) => r.id);
+  const { data: births } = ids.length
+    ? await supabase.from('students').select('id, birth_date').eq('school_id', ctx.school.id).in('id', ids)
+    : { data: [] as { id: string; birth_date: string | null }[] };
+  const birthById = new Map((births ?? []).map((b) => [b.id, b.birth_date]));
   return {
     total: res.total,
     rows: res.rows.map((r) => ({
       ...r,
+      age: ageLabel(birthById.get(r.id)),
       guardian_phone: r.guardian_phone ? formatPhoneForDisplay(r.guardian_phone, ctx.school.countryCode) : null,
     })),
   };

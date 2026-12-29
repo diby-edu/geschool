@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { z } from 'zod';
-import { businessDbError, isAppError } from '@/lib/errors';
+import { businessDbError, isAppError, ValidationError } from '@/lib/errors';
 
 /**
  * Convention de retour des Server Actions de formulaire (useActionState).
@@ -55,12 +55,19 @@ export async function runFormAction(fn: () => Promise<never | void>): Promise<Fo
       return { error: 'Certains champs sont invalides.', fieldErrors: zodFieldErrors(error) };
     }
     if (isAppError(error)) {
+      // Mouchard du test (0174) : un refus (droits, introuvable, conflit) est
+      // noté ; une erreur de saisie, non.
+      if (!(error instanceof ValidationError)) void noteForTest(error, 'refused');
       return { error: error.message };
     }
     // Règle métier refusée par la base (notes figées, élève sans moyenne…).
     const business = businessDbError(error);
-    if (business) return { error: business.message };
+    if (business) {
+      void noteForTest(error, 'refused');
+      return { error: business.message };
+    }
     console.error('[form-action]', error);
+    void noteForTest(error, 'unexpected');
     return { error: "Une erreur inattendue s'est produite." };
   }
 }
@@ -72,4 +79,9 @@ export function formValues(formData: FormData): Record<string, string> {
     if (typeof v === 'string') out[k] = v;
   }
   return out;
+}
+
+/** Mouchard du test complet (0174) : chargé à la demande, jamais bloquant. */
+function noteForTest(error: unknown, kind: 'refused' | 'unexpected'): Promise<void> {
+  return import('@/services/test-journal').then((m) => m.recordActionError(error, kind)).catch(() => undefined);
 }

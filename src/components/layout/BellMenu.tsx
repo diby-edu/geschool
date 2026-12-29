@@ -81,7 +81,7 @@ export function BellMenu({ apiHref, pageHref, count }: { apiHref: string; pageHr
         >
           <div className="flex items-center justify-between border-b px-4 py-2.5 text-sm font-bold" style={{ borderColor: 'var(--border)' }}>
             À voir maintenant
-            <Link href={pageHref} onClick={() => setOpen(false)} className="text-xs font-bold text-[color:var(--color-brand)] hover:underline">
+            <Link href={pageHref} onClick={() => setOpen(false)} className="text-xs font-bold text-[color:var(--color-brand-ink)] hover:underline">
               Tout voir →
             </Link>
           </div>

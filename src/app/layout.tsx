@@ -6,6 +6,8 @@ import { THEME_COOKIE, parseTheme } from '@/lib/theme';
 import { locale } from '@/i18n/request';
 import { publicEnv } from '@/lib/env';
 import { ServiceWorkerRegister } from '@/components/pwa/ServiceWorkerRegister';
+import { Mouchard } from '@/components/mouchard/Mouchard';
+import { mouchardOn } from '@/services/test-journal';
 import { OfflineBanner } from '@/components/pwa/OfflineBanner';
 import { ChunkErrorReload } from '@/components/pwa/ChunkErrorReload';
 import './globals.css';
@@ -27,7 +29,7 @@ export const viewport: Viewport = {
   // L'appel et la consultation se font sur téléphone : le zoom doit rester
   // possible. Le bloquer serait un défaut d'accessibilité.
   maximumScale: 5,
-  themeColor: '#4a44e0',
+  themeColor: '#0e2a25',
 };
 
 export default async function RootLayout({
@@ -36,6 +38,8 @@ export default async function RootLayout({
   const messages = await getMessages();
   // Choix clair / sombre de la personne (cookie) : la page arrive dans le bon theme.
   const theme = parseTheme((await cookies()).get(THEME_COOKIE)?.value);
+  // Mouchard du test complet (0174) : présent seulement quand il est allumé.
+  const mouchard = await mouchardOn();
 
   return (
     <html lang={locale} suppressHydrationWarning {...(theme ? { 'data-theme': theme } : {})}>
@@ -43,6 +47,7 @@ export default async function RootLayout({
         <ServiceWorkerRegister />
         <ChunkErrorReload />
         <OfflineBanner />
+        {mouchard ? <Mouchard /> : null}
         <NextIntlClientProvider messages={messages}>{children}</NextIntlClientProvider>
       </body>
     </html>

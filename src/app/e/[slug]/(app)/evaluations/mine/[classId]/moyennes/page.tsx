@@ -71,7 +71,7 @@ export default async function MyClassRankingPage({
           <ul className="space-y-2">
             {subjects.map((s) => (
               <li key={s.id}>
-                <Link href={`${base}/moyennes?period=${period.id}&subject=${s.id}`} className="text-sm font-medium text-[color:var(--color-brand)] hover:underline">
+                <Link href={`${base}/moyennes?period=${period.id}&subject=${s.id}`} className="text-sm font-medium text-[color:var(--color-brand-ink)] hover:underline">
                   {s.name}
                 </Link>
               </li>

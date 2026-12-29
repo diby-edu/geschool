@@ -17,6 +17,10 @@ import { Button } from '@/components/ui/button';
 import { ConfirmSubmit } from '@/components/ui/confirm-submit';
 import { FilterPill, FilterTile } from '@/components/ui/filters';
 import { SimpleSubmit } from '@/components/ui/simple-submit';
+import { ActionMenu } from '@/components/ui/more-menu';
+import { ChangeLoginForm } from '@/features/access/components/ChangeLoginForm';
+import { sendAction, resendAction, resetAction, changeLoginAction } from '@/features/access/actions';
+import { createClient } from '@/lib/supabase/server';
 
 export const metadata: Metadata = { title: 'Personnel' };
 
@@ -82,7 +86,27 @@ export default async function StaffPage({
   const canCreate = hasPermission(ctx, 'users.create') && hasPermission(ctx, 'users.assign_roles');
   const canDisable = hasPermission(ctx, 'access_accounts.disable');
   const canReactivate = hasPermission(ctx, 'access_accounts.reactivate');
-  const flash = sp.suspended === '1' ? 'Accès suspendu.' : sp.reactivated === '1' ? 'Accès réactivé.' : null;
+  const flash =
+    sp.suspended === '1' ? 'Accès suspendu.'
+    : sp.reactivated === '1' ? 'Accès réactivé.'
+    : sp.created === '1' ? 'Membre du personnel enregistré. Ses identifiants sont prêts : envoyez-les depuis le menu « Action ».'
+    : sp.linked === '1' ? 'Ce numéro avait déjà un accès dans l’école : les fonctions choisies lui ont été ajoutées.'
+    : sp.sent === '1' ? 'Identifiants envoyés par SMS.'
+    : sp.resent === '1' || sp.reset === '1' ? 'Nouveaux identifiants envoyés par SMS.'
+    : sp.login_changed === '1' ? 'Numéro de connexion corrigé.'
+    : null;
+  // Identifiants en attente d'envoi : « Envoyer » plutôt que « Renvoyer ».
+  const supabase = await createClient();
+  const { data: waiting } = await supabase
+    .from('credential_deliveries')
+    .select('user_id')
+    .eq('school_id', ctx.school.id)
+    .in('status', ['PENDING', 'FAILED']);
+  const pending = new Set(((waiting ?? []) as { user_id: string }[]).map((d) => d.user_id));
+  const canSend = hasPermission(ctx, 'access_accounts.send');
+  const canResend = hasPermission(ctx, 'access_accounts.resend');
+  const canReset = hasPermission(ctx, 'access_accounts.reset');
+  const canChangeLogin = hasPermission(ctx, 'access_accounts.change_login');
 
   const stateHref = (s: StaffState | undefined) => `${base}${mergeQuery(nav, { etat: s ?? null, page: null })}`;
   const fnHref = (code: string | undefined) => `${base}${mergeQuery(nav, { fn: code ?? null, page: null })}`;
@@ -98,7 +122,7 @@ export default async function StaffPage({
         <span className="flex items-center gap-3">
           <span
             aria-hidden
-            className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[color:var(--color-brand-muted)] text-xs font-semibold text-[color:var(--color-brand)]"
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[color:var(--color-brand-muted)] text-xs font-semibold text-[color:var(--color-brand-ink)]"
           >
             {(`${r.firstName[0] ?? ''}${r.lastName[0] ?? ''}`.toUpperCase() || (r.name[0] ?? '?').toUpperCase())}
           </span>
@@ -141,18 +165,43 @@ export default async function StaffPage({
       key: 'actions',
       header: '',
       align: 'right',
+      // Un menu « Action » comme dans Gestion des accès (remarque du 01/11) :
+      // fiche, identifiants, numéro, suspension — on revient ensuite ici.
       render: (r) => {
         if (r.isFounder || r.userId === ctx.user.id) return null;
-        return r.state === 'SUSPENDED' ? (
-          canReactivate ? <SimpleSubmit action={reactivateStaffAction.bind(null, slug, r.userId)} label="Réactiver" small /> : null
-        ) : canDisable ? (
-          <ConfirmSubmit
-            action={suspendStaffAction.bind(null, slug, r.userId)}
-            label="Suspendre"
-            variant="secondary"
-            confirmMessage={`Suspendre l’accès de ${r.name} ? La personne ne pourra plus se connecter jusqu’à réactivation.`}
-          />
-        ) : null;
+        const back = { back: `${base}${mergeQuery(nav, {})}` };
+        const items: React.ReactNode[] = [
+          <Link key="f" href={`${base}/${r.userId}`} className="block rounded-lg px-2 py-1.5 text-sm font-semibold hover:bg-[color:var(--color-brand-muted)]">
+            Voir ou modifier la fiche
+          </Link>,
+        ];
+        if (r.state === 'SUSPENDED') {
+          if (canReactivate) items.push(<SimpleSubmit key="ra" action={reactivateStaffAction.bind(null, slug, r.userId)} label="Réactiver l’accès" small />);
+        } else {
+          if (pending.has(r.userId) && canSend) {
+            items.push(<SimpleSubmit key="s" action={sendAction.bind(null, slug, r.userId)} label="Envoyer les identifiants" small hidden={back} />);
+          } else if (r.state === 'TO_ACTIVATE' && canResend) {
+            items.push(
+              <ConfirmSubmit key="rs" action={resendAction.bind(null, slug, r.userId)} label="Renvoyer les identifiants" variant="secondary" hidden={back}
+                confirmMessage={`Renvoyer les identifiants à ${r.name} ? Un nouveau mot de passe temporaire lui sera envoyé par SMS.`} />,
+            );
+          } else if (r.state === 'ACTIVE' && canReset) {
+            items.push(
+              <ConfirmSubmit key="r" action={resetAction.bind(null, slug, r.userId)} label="Renvoyer les identifiants (nouveau mot de passe)" variant="secondary" hidden={back}
+                confirmMessage={`Renvoyer les identifiants à ${r.name} ? Un nouveau mot de passe temporaire lui sera envoyé par SMS ; l'ancien ne fonctionnera plus.`} />,
+            );
+          }
+          if (canChangeLogin && r.identifier)
+            items.push(
+              <ChangeLoginForm key="cl" action={changeLoginAction.bind(null, slug, r.userId)} current={r.identifierDisplay ?? r.identifier} byPhone={r.identifier.startsWith('+')} small back={back.back} />,
+            );
+          if (canDisable)
+            items.push(
+              <ConfirmSubmit key="su" action={suspendStaffAction.bind(null, slug, r.userId)} label="Suspendre l’accès" variant="secondary"
+                confirmMessage={`Suspendre l’accès de ${r.name} ? La personne ne pourra plus se connecter jusqu’à réactivation.`} />,
+            );
+        }
+        return <ActionMenu>{items}</ActionMenu>;
       },
     },
   ];

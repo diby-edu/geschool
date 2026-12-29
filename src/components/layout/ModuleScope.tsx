@@ -45,7 +45,7 @@ export function PageThemeBadge({ variant = 'hero' }: { variant?: 'hero' | 'soft'
     );
   }
   return (
-    <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white/20 ring-1 ring-white/25" aria-hidden>
+    <span className="mod-soft-chip grid h-11 w-11 shrink-0 place-items-center rounded-xl" aria-hidden>
       <Icon className="h-6 w-6" />
     </span>
   );
@@ -53,5 +53,5 @@ export function PageThemeBadge({ variant = 'hero' }: { variant?: 'hero' | 'soft'
 
 export function PageThemeEyebrow() {
   const theme = pageTheme(usePathname());
-  return <p className="text-[11px] font-bold uppercase tracking-[0.12em] opacity-80">{theme.eyebrow}</p>;
+  return <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[color:var(--muted-foreground)]">{theme.eyebrow}</p>;
 }

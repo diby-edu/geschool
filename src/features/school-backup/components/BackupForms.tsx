@@ -94,7 +94,7 @@ export function UploadBackup({ slug }: { slug: string }) {
           'Envoi et vérification du fichier…'
         ) : (
           <>
-            Glissez ici un fichier <b>.gsbak</b> téléchargé depuis cette page, ou <span className="font-bold text-[color:var(--color-brand)]">choisissez-le</span>
+            Glissez ici un fichier <b>.gsbak</b> téléchargé depuis cette page, ou <span className="font-bold text-[color:var(--color-brand-ink)]">choisissez-le</span>
           </>
         )}
         <input

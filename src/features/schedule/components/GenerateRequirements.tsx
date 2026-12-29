@@ -167,7 +167,7 @@ function MoreForm({ r, slug, back, roomChoices, features }: { r: GenRow; slug: s
   const rooms = roomChoices.filter((c) => c.kind === 'ROOM');
   return (
     <details className="mt-0.5">
-      <summary className="cursor-pointer text-xs font-semibold text-[color:var(--color-brand)]">Modifier</summary>
+      <summary className="cursor-pointer text-xs font-semibold text-[color:var(--color-brand-ink)]">Modifier</summary>
       <form action={formAction} className="mt-2 flex flex-wrap items-end gap-2 rounded-xl border p-2.5" style={{ borderColor: 'var(--border)' }}>
         <input type="hidden" name="back" value={back} />
         <input type="hidden" name="blocks" value={blocksInput(r.blocks)} />

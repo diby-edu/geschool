@@ -123,11 +123,11 @@ export function GradingBlock({
               </ul>
             )}
             {expanded ? (
-              <Link href={dashHref(base, sp, { more: null })} scroll={false} className="rounded-xl border border-dashed py-2 text-center text-sm font-bold text-[color:var(--color-brand)] hover:bg-[color:var(--color-brand-muted)]">
+              <Link href={dashHref(base, sp, { more: null })} scroll={false} className="rounded-xl border border-dashed py-2 text-center text-sm font-bold text-[color:var(--color-brand-ink)] hover:bg-[color:var(--color-brand-muted)]">
                 Voir moins
               </Link>
             ) : rest > 0 ? (
-              <Link href={dashHref(base, sp, { more: '1' })} scroll={false} className="rounded-xl border border-dashed py-2 text-center text-sm font-bold text-[color:var(--color-brand)] hover:bg-[color:var(--color-brand-muted)]">
+              <Link href={dashHref(base, sp, { more: '1' })} scroll={false} className="rounded-xl border border-dashed py-2 text-center text-sm font-bold text-[color:var(--color-brand-ink)] hover:bg-[color:var(--color-brand-muted)]">
                 Voir plus ({rest})
               </Link>
             ) : null}

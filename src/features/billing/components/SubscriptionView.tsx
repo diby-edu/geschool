@@ -107,7 +107,7 @@ export function SubscriptionView({
                           {canManage ? (
                             <Link
                               href={`/e/${slug}/facturation/payer?module=${m.code}`}
-                              className="text-xs font-semibold text-[color:var(--color-brand)] hover:underline"
+                              className="text-xs font-semibold text-[color:var(--color-brand-ink)] hover:underline"
                             >
                               {m.expired || (m.daysLeft !== null && m.daysLeft <= 30) ? 'Renouveler' : 'Payer d’avance'}
                             </Link>
@@ -128,7 +128,7 @@ export function SubscriptionView({
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="text-sm font-semibold">Mes reçus</h2>
             {receipts.length > 0 ? (
-              <Link href={`/e/${slug}/facturation/recus`} className="text-sm font-medium text-[color:var(--color-brand)] hover:underline">
+              <Link href={`/e/${slug}/facturation/recus`} className="text-sm font-medium text-[color:var(--color-brand-ink)] hover:underline">
                 Tous mes reçus
               </Link>
             ) : null}

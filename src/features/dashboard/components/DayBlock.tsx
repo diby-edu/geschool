@@ -178,7 +178,7 @@ export function DayBlock({ data, base, sp, timezone }: { data: StaffDashboard; b
                           <Link
                             href={dashHref(base, sp, { panel: 'teacher', tid: t.teacher_id, tp: null, ptab: null })}
                             scroll={false}
-                            className="border-b border-dashed border-current text-[13px] font-bold hover:text-[color:var(--color-brand)]"
+                            className="border-b border-dashed border-current text-[13px] font-bold hover:text-[color:var(--color-brand-ink)]"
                           >
                             {t.teacher_name ?? 'Enseignant'}
                           </Link>

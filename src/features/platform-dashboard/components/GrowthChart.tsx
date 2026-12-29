@@ -51,7 +51,7 @@ export function GrowthChart({ months }: { months: MonthPoint[] }) {
             className="rounded-xl border px-3 py-1 text-sm"
             style={
               mesure === m
-                ? { backgroundColor: 'var(--color-brand)', color: '#fff', borderColor: 'var(--color-brand)' }
+                ? { backgroundColor: 'var(--color-brand)', color: 'var(--color-brand-foreground)', borderColor: 'var(--color-brand)' }
                 : { backgroundColor: 'var(--surface)' }
             }
           >

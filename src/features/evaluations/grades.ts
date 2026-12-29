@@ -8,6 +8,7 @@ import { ConflictError, NotFoundError, ValidationError } from '@/lib/errors';
 import type { TablesInsert } from '@/types/database';
 import { signAvatarUrls } from '@/lib/storage/avatars';
 import { getAssessment, requireAssessmentAccess } from './assessments';
+import { ageLabel } from '@/lib/age';
 
 export type GradeGridStudent = {
   studentId: string;
@@ -15,6 +16,8 @@ export type GradeGridStudent = {
   gradeId: string | null;
   matricule: string;
   name: string;
+  /** « 12 ans », ou null sans date de naissance. */
+  age: string | null;
   photoUrl: string | null;
   score: number | null;
   isAbsent: boolean;
@@ -48,13 +51,13 @@ export async function loadGradeGrid(ctx: TenantContext, assessmentId: string): P
   const { data: enr } = assessment.group_id
     ? await supabase
         .from('student_groups')
-        .select('student_id, students(matricule, first_name, last_name, photo_url)')
+        .select('student_id, students(matricule, first_name, last_name, photo_url, birth_date)')
         .eq('school_id', ctx.school.id)
         .eq('group_id', assessment.group_id)
         .is('left_at', null)
     : await supabase
         .from('student_enrollments')
-        .select('student_id, students(matricule, first_name, last_name, photo_url)')
+        .select('student_id, students(matricule, first_name, last_name, photo_url, birth_date)')
         .eq('school_id', ctx.school.id)
         .eq('class_id', assessment.class_id!)
         .eq('status', 'ENROLLED');
@@ -81,7 +84,7 @@ export async function loadGradeGrid(ctx: TenantContext, assessmentId: string): P
 
   const enrRows = (enr ?? []) as unknown as {
     student_id: string;
-    students: { matricule: string; first_name: string; last_name: string; photo_url: string | null } | null;
+    students: { matricule: string; first_name: string; last_name: string; photo_url: string | null; birth_date: string | null } | null;
   }[];
   const signedByPath = await signAvatarUrls(enrRows.map((e) => e.students?.photo_url));
 
@@ -94,6 +97,7 @@ export async function loadGradeGrid(ctx: TenantContext, assessmentId: string): P
         gradeId: g?.id ?? null,
         matricule: e.students?.matricule ?? '',
         name: e.students ? `${e.students.last_name.toUpperCase()} ${e.students.first_name}` : '—',
+        age: ageLabel(e.students?.birth_date),
         photoUrl: path ? (signedByPath.get(path) ?? null) : null,
         score: g?.score ?? null,
         isAbsent: g?.is_absent ?? false,

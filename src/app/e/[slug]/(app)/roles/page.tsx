@@ -109,7 +109,7 @@ export default async function RolesPage({
             className={cn(
               '-mb-px border-b-2 px-3 py-2 text-sm',
               vue === t.id
-                ? 'border-[color:var(--color-brand)] font-semibold text-[color:var(--color-brand)]'
+                ? 'border-[color:var(--color-brand)] font-semibold text-[color:var(--color-brand-ink)]'
                 : 'border-transparent text-[color:var(--muted-foreground)] hover:text-[color:var(--foreground)]',
             )}
           >

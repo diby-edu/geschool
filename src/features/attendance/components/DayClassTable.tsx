@@ -154,7 +154,7 @@ export function DayClassTable({ classes, base }: { classes: DayClass[]; base: st
                                 <Pill color={k.state === 'later' ? 'var(--muted-foreground)' : COLOR[k.state]}>{STATE_LABEL[k.state]}</Pill>
                               </td>
                               <td className="px-3 py-2 text-right">
-                                <Link href={`${base}/${k.id}`} className="text-[color:var(--color-brand)] hover:underline">
+                                <Link href={`${base}/${k.id}`} className="text-[color:var(--color-brand-ink)] hover:underline">
                                   Voir
                                 </Link>
                               </td>

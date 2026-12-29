@@ -34,7 +34,7 @@ export function PhotoForm({
           // eslint-disable-next-line @next/next/no-img-element -- URL signée (stockage privé) ou aperçu local
           <img src={shown} alt="Votre photo" className="h-20 w-20 rounded-full object-cover" />
         ) : (
-          <span className="grid h-20 w-20 place-items-center rounded-full text-xl font-extrabold" style={{ backgroundColor: 'var(--color-brand-muted)', color: 'var(--color-brand)' }}>
+          <span className="grid h-20 w-20 place-items-center rounded-full text-xl font-extrabold" style={{ backgroundColor: 'var(--color-brand-muted)', color: 'var(--color-brand-ink)' }}>
             {initials}
           </span>
         )}

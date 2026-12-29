@@ -70,7 +70,7 @@ export async function NotificationsModule({ ctx }: { ctx: TenantContext }) {
               );
             })
           )}
-          <Link href={`${base}/notifications`} className="block px-4 pt-1 text-xs font-bold text-[color:var(--color-brand)] hover:underline">
+          <Link href={`${base}/notifications`} className="block px-4 pt-1 text-xs font-bold text-[color:var(--color-brand-ink)] hover:underline">
             Tout voir →
           </Link>
         </div>

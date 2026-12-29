@@ -254,7 +254,7 @@ export default async function ScheduleEditorPage({
                         {item.session!.teacher_name ? <p className="text-[color:var(--muted-foreground)]">{item.session!.teacher_name}</p> : null}
                         {item.session!.room_name ? <p className="text-[color:var(--muted-foreground)]">Salle {item.session!.room_name}</p> : null}
                         {item.session!.is_locked ? (
-                          <p className="font-semibold" style={{ color: 'var(--color-brand)' }}>
+                          <p className="font-semibold" style={{ color: 'var(--color-brand-ink)' }}>
                             🔒 figée
                           </p>
                         ) : null}

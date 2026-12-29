@@ -150,7 +150,7 @@ export default async function PlatformSchoolsPage({
               Chercher
             </Button>
             {filtreActif(f) ? (
-              <Link href="/admin/etablissements" className="pb-2 text-sm text-[color:var(--color-brand)] hover:underline">
+              <Link href="/admin/etablissements" className="pb-2 text-sm text-[color:var(--color-brand-ink)] hover:underline">
                 Tout afficher
               </Link>
             ) : null}
@@ -210,7 +210,7 @@ export default async function PlatformSchoolsPage({
                     <div className="flex flex-wrap items-center gap-3">
                       <Link
                         href={`/admin/facturation/${s.id}`}
-                        className="text-sm text-[color:var(--color-brand)] hover:underline"
+                        className="text-sm text-[color:var(--color-brand-ink)] hover:underline"
                       >
                         Facturation
                       </Link>

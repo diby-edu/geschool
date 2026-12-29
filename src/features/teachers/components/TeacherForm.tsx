@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState } from 'react';
+import { useActionState, useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { Field } from '@/components/ui/field';
@@ -35,18 +35,45 @@ type Values = Partial<
   >
 >;
 
+const TRACK_LABEL: Record<string, string> = {
+  GENERAL: 'Enseignement général',
+  TECHNIQUE: 'Enseignement technique',
+  PROFESSIONNEL: 'Formation professionnelle',
+};
+const TRACK_ORDER = ['GENERAL', 'TECHNIQUE', 'PROFESSIONNEL'];
+
 export function TeacherForm({
   action,
   defaultValues = {},
   submitLabel,
+  subjects = [],
+  schoolTracks = [],
+  defaultSubjectIds = [],
 }: {
   action: (prev: FormState, formData: FormData) => Promise<FormState>;
   defaultValues?: Values;
   submitLabel: string;
+  /** Les matières de l'école, avec leurs ordres d'enseignement. */
+  subjects?: { id: string; name: string; tracks: string[] }[];
+  schoolTracks?: string[];
+  defaultSubjectIds?: string[];
 }) {
   const [state, formAction] = useActionState<FormState, FormData>(action, {});
   const v = { ...defaultValues, ...(state.values ?? {}) };
   const err = state.fieldErrors ?? {};
+
+  // Matières à cocher, filtrées par ordre d'enseignement (remarque du 01/11).
+  // Les cases d'un autre ordre restent dans le formulaire, seulement masquées.
+  const tracks = TRACK_ORDER.filter((t) => schoolTracks.includes(t) && subjects.some((s) => s.tracks.includes(t)));
+  const [track, setTrack] = useState(tracks[0] ?? '');
+  const [checked, setChecked] = useState<Set<string>>(new Set(defaultSubjectIds));
+  const toggle = (id: string) =>
+    setChecked((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
 
   return (
     <Card>
@@ -65,9 +92,8 @@ export function TeacherForm({
               <Field label="Sexe" htmlFor="gender" errors={err.gender}>
                 <Select id="gender" name="gender" defaultValue={v.gender ?? ''}>
                   <option value="">—</option>
-                  <option value="M">Masculin</option>
-                  <option value="F">Féminin</option>
-                  <option value="OTHER">Autre</option>
+                  <option value="M">Homme</option>
+                  <option value="F">Femme</option>
                 </Select>
               </Field>
               <Field label="Date de naissance" htmlFor="birthDate" errors={err.birthDate} hint="Facultatif">
@@ -105,9 +131,6 @@ export function TeacherForm({
               <Field label="Matricule" htmlFor="staffNumber" required errors={err.staffNumber}>
                 <Input id="staffNumber" name="staffNumber" defaultValue={v.staffNumber} required />
               </Field>
-              <Field label="Spécialité" htmlFor="specialty" errors={err.specialty}>
-                <Input id="specialty" name="specialty" defaultValue={v.specialty} placeholder="Ex. Mathématiques" />
-              </Field>
               <Field
                 label="Taux horaire propre (F CFA)"
                 htmlFor="hourlyRate"
@@ -129,6 +152,38 @@ export function TeacherForm({
               </Field>
             </div>
           </FormSection>
+
+          {subjects.length > 0 ? (
+            <FormSection
+              title="Matières enseignées (spécialité)"
+              hint="Ses spécialités : elles s’affichent partout à côté de son nom, et la grille d’affectation le propose en premier pour ces matières."
+            >
+              <Field label="Ordre d’enseignement" htmlFor="subjectTrack">
+                <Select id="subjectTrack" value={track} onChange={(e) => setTrack(e.target.value)}>
+                  {tracks.map((t) => (
+                    <option key={t} value={t}>
+                      {TRACK_LABEL[t] ?? t}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {subjects.map((s) => (
+                  <label
+                    key={s.id}
+                    className={`${s.tracks.includes(track) ? 'flex' : 'hidden'} cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-sm`}
+                    style={checked.has(s.id) ? { borderColor: 'var(--color-brand)', backgroundColor: 'var(--color-brand-muted)' } : undefined}
+                  >
+                    <input type="checkbox" name="subjectIds" value={s.id} checked={checked.has(s.id)} onChange={() => toggle(s.id)} />
+                    {s.name}
+                  </label>
+                ))}
+              </div>
+              <p className="text-xs text-[color:var(--muted-foreground)]">
+                {checked.size === 0 ? 'Aucune matière cochée.' : `${checked.size} matière${checked.size > 1 ? 's' : ''} cochée${checked.size > 1 ? 's' : ''}.`}
+              </p>
+            </FormSection>
+          ) : null}
 
           <FormSection title="Formation">
             <div className="grid gap-4 sm:grid-cols-2">

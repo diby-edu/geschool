@@ -207,7 +207,7 @@ export default async function PlatformNotificationsPage({
                             {" · "}
                             <Link
                               href={n.href}
-                              className="font-semibold text-[color:var(--color-brand)] hover:underline"
+                              className="font-semibold text-[color:var(--color-brand-ink)] hover:underline"
                             >
                               Voir
                             </Link>

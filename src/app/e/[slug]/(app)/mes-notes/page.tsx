@@ -140,7 +140,7 @@ export default async function MesNotesPage({
             />
           ) : (
             <>
-            <p className="text-xs font-bold text-[color:var(--color-brand)]">👆 Touchez une matière pour voir ses notes</p>
+            <p className="text-xs font-bold text-[color:var(--color-brand-ink)]">👆 Touchez une matière pour voir ses notes</p>
             <ul className="space-y-2">
               {notes.subjects.map((s) => (
                 <li key={s.subjectId}>

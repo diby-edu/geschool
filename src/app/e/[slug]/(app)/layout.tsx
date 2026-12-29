@@ -9,7 +9,7 @@ import { SpaceSwitcher } from '@/features/navigation/components/SpaceSwitcher';
 import { LiveRefresh } from '@/components/realtime/LiveRefresh';
 import { loadTopBar } from '@/features/navigation/top-bar';
 import { LIVE_TABLES } from '@/components/realtime/live-tables';
-import { roleLabel, type RoleCode } from '@/lib/permissions/roles';
+import { roleLabel } from '@/lib/permissions/roles';
 import { SupportBanner } from '@/components/layout/SupportBanner';
 import { AttendanceSyncButton } from '@/features/attendance/components/AttendanceSyncButton';
 import { hasPermission } from '@/lib/permissions';
@@ -96,16 +96,14 @@ export default async function SchoolAppLayout({
   const spaces = availableSpaces(ctx);
   const space = await getActiveSpace(ctx);
   const roles = ctx.membership?.roles ?? [];
-  const primaryRole = (roles[0] ?? (ctx.isPlatformAdmin ? undefined : undefined)) as
-    | RoleCode
-    | undefined;
 
   const roleLabel_ = ctx.isPlatformAdmin
     ? 'Super Admin'
     : spaces.length > 1
       ? `Espace ${SPACE_LABELS[space]}`
-      : primaryRole
-        ? roleLabel(primaryRole)
+      : roles.length > 0
+        ? // Toutes ses fonctions (« Secrétaire · Comptable »), pas seulement la première (remarque du 01/11).
+          roles.map((r) => roleLabel(r)).join(' · ')
         : 'Membre';
   const [topBar, headClasses] = await Promise.all([
     loadTopBar(ctx, roleLabel_),

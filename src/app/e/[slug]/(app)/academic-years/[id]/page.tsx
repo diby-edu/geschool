@@ -293,7 +293,7 @@ export default async function YearDetailPage({
               const weeks = Math.round(daysBetween(p.starts_on, p.ends_on) / 7);
               const PHASE = {
                 current: { label: 'En cours', color: 'var(--color-success)' },
-                upcoming: { label: 'À venir', color: 'var(--color-brand)' },
+                upcoming: { label: 'À venir', color: 'var(--color-brand-ink)' },
                 past: { label: 'Terminé', color: 'var(--muted-foreground)' },
               }[phase];
               return (
@@ -570,7 +570,7 @@ export default async function YearDetailPage({
                   <li key={c.id} className="rounded-[--radius-card] border px-3 py-2.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="text-sm font-semibold">{c.name}</span>
-                      <Link href={`/e/${slug}/academic-years/${id}/hours/${c.id}`} className="text-sm text-[color:var(--color-brand)] hover:underline">
+                      <Link href={`/e/${slug}/academic-years/${id}/hours/${c.id}`} className="text-sm text-[color:var(--color-brand-ink)] hover:underline">
                         {c.configId ? 'Modifier sa grille' : 'Configurer une grille propre'}
                       </Link>
                     </div>

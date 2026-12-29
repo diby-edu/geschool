@@ -63,7 +63,7 @@ export async function PlatformNotificationsModule({ userId }: { userId: string }
               </Link>
             ))
           )}
-          <Link href="/admin/notifications" className="block px-4 pt-1 text-xs font-bold text-[color:var(--color-brand)] hover:underline">
+          <Link href="/admin/notifications" className="block px-4 pt-1 text-xs font-bold text-[color:var(--color-brand-ink)] hover:underline">
             Tout voir →
           </Link>
         </div>

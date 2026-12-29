@@ -6,13 +6,21 @@ import { listYearClasses } from '@/features/assignments/queries';
 import { enrollmentPolicy, matriculeIsRequired } from '@/features/settings/enrollment-policy';
 import { listLanguages } from '@/features/groups/language';
 import { PageHeader, EmptyState } from '@/components/layout/PageHeader';
+import { Alert } from '@/components/ui/alert';
 import { EnrollForm } from '@/features/students/components/EnrollForm';
 import { enrollAction } from '@/features/students/actions';
 
 export const metadata: Metadata = { title: 'Inscrire un élève' };
 
-export default async function EnrollPage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function EnrollPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const { slug } = await params;
+  const sp = await searchParams;
   const ctx = await getTenantContext(slug);
   requirePageAccess(ctx, 'students.create');
 
@@ -42,6 +50,12 @@ export default async function EnrollPage({ params }: { params: Promise<{ slug: s
           </Link>
         }
       />
+      {typeof sp.inscrit === 'string' ? (
+        <Alert tone="success">
+          Élève inscrit : <b>{sp.inscrit}</b>. Inscrivez le suivant dans la même classe.
+          {typeof sp.avertissement === 'string' ? <> {sp.avertissement}</> : null}
+        </Alert>
+      ) : null}
       {classes.length === 0 ? (
         <EmptyState title="Aucune classe" hint="Créez d'abord une classe pour y inscrire l'élève." />
       ) : (
@@ -50,6 +64,7 @@ export default async function EnrollPage({ params }: { params: Promise<{ slug: s
           classes={classes}
           matriculeRequired={matriculeIsRequired(policy)}
           languages={languages}
+          defaultClassId={typeof sp.classe === 'string' && classes.some((c) => c.id === sp.classe) ? sp.classe : undefined}
         />
       )}
     </div>

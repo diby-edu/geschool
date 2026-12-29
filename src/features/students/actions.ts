@@ -5,7 +5,7 @@ import { getTenantContext } from '@/lib/tenant/context';
 import { requireWritable } from '@/lib/permissions';
 import { runFormAction, formValues, type FormState } from '@/lib/forms';
 import { enrollSchemaFor } from './schemas';
-import { enrollStudent, type GuardianInput } from '@/services/enrollment';
+import { enrollStudent, guardianDoubts, type GuardianInput } from '@/services/enrollment';
 import { transferStudent, withdrawStudent, reinstateStudent } from './enrollment-changes';
 import { readLeaveStatus } from './enrollment-changes-types';
 import { reenrollStudents } from './reenrollment';
@@ -52,6 +52,11 @@ export async function enrollAction(slug: string, _p: FormState, fd: FormData): P
       lv2: fd.get('lv2') ?? '',
       guardians: parseGuardians(fd),
     });
+
+    if (fd.get('memePersonne') !== '1') {
+      const doubt = await guardianDoubts(ctx, parsed.guardians);
+      if (doubt) throw new ValidationError(doubt);
+    }
 
     const result = await enrollStudent(ctx, {
       matricule: parsed.matricule || null,
@@ -104,9 +109,10 @@ export async function enrollAction(slug: string, _p: FormState, fd: FormData): P
       }
     }
 
-    redirect(
-      `/e/${slug}/students/${result.studentId}?enrolled=1${lv2Warning ? `&avertissement=${encodeURIComponent(lv2Warning)}` : ''}`,
-    );
+    // Retour à la liste, ou au formulaire avec la même classe pour inscrire le
+    // suivant (remarques du 01/11) ; l'élève inscrit est nommé dans le message.
+    const done = `inscrit=${encodeURIComponent(`${parsed.lastName.toUpperCase()} ${parsed.firstName} (${result.matricule})`)}${lv2Warning ? `&avertissement=${encodeURIComponent(lv2Warning)}` : ''}`;
+    redirect(fd.get('suite') === 'autre' ? `/e/${slug}/students/new?classe=${parsed.classId}&${done}` : `/e/${slug}/students?${done}`);
   }).then((s) => (s.error || s.fieldErrors ? { ...s, values: formValues(fd) } : s));
 }
 

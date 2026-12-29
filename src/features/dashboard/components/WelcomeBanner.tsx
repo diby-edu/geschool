@@ -30,7 +30,7 @@ export function WelcomeBanner({
   return (
     <section
       className="relative overflow-hidden rounded-2xl p-5 text-white shadow-sm sm:p-6"
-      style={{ background: 'linear-gradient(115deg, #3730a3 0%, #6d28d9 55%, #a21caf 100%)' }}
+      style={{ background: 'radial-gradient(circle at 85% 10%, rgba(233,162,59,0.22) 0, transparent 42%), linear-gradient(115deg, #0e2a25 0%, #163c35 55%, #24524a 100%)' }}
       aria-label="Bienvenue"
     >
       <div aria-hidden className="pointer-events-none absolute -right-10 -top-16 h-52 w-52 rounded-full bg-white/10" />
@@ -50,7 +50,7 @@ export function WelcomeBanner({
         <div className="flex flex-col items-start gap-2 sm:items-end">
           <span className="rounded-full bg-white/20 px-3 py-1 text-xs font-medium">{periodText}</span>
           {schoolCode ? (
-            <span className="rounded-full bg-white px-3 py-1 text-xs text-[#3730a3]">
+            <span className="rounded-full bg-white px-3 py-1 text-xs text-[#0e2a25]">
               Code école <b className="ml-1 font-mono text-sm tracking-widest">{schoolCode}</b>
             </span>
           ) : null}

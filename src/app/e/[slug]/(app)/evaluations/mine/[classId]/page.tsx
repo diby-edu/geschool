@@ -77,7 +77,7 @@ export default async function MyClassEvaluationsPage({
             className="rounded-t-[--radius-card] px-3 py-2 text-sm font-medium"
             style={
               activeTab === p.id
-                ? { color: 'var(--color-brand)', borderBottom: '2px solid var(--color-brand)' }
+                ? { color: 'var(--color-brand-ink)', borderBottom: '2px solid var(--color-brand)' }
                 : { color: 'var(--muted-foreground)' }
             }
           >
@@ -89,7 +89,7 @@ export default async function MyClassEvaluationsPage({
           className="rounded-t-[--radius-card] px-3 py-2 text-sm font-medium"
           style={
             activeTab === 'annual'
-              ? { color: 'var(--color-brand)', borderBottom: '2px solid var(--color-brand)' }
+              ? { color: 'var(--color-brand-ink)', borderBottom: '2px solid var(--color-brand)' }
               : { color: 'var(--muted-foreground)' }
           }
         >
@@ -128,7 +128,7 @@ export default async function MyClassEvaluationsPage({
                   >
                     <span
                       className="grid size-9 shrink-0 place-items-center rounded-full text-sm font-bold"
-                      style={{ backgroundColor: 'var(--color-brand-muted)', color: 'var(--color-brand)' }}
+                      style={{ backgroundColor: 'var(--color-brand-muted)', color: 'var(--color-brand-ink)' }}
                     >
                       {a.sequence_number}
                     </span>
@@ -161,7 +161,7 @@ function AnnualPreview({ slug, classId, subjects }: { slug: string; classId: str
   if (subjects.length === 1) {
     return (
       <p className="text-sm text-[color:var(--muted-foreground)]">
-        <Link href={`${base}?subject=${subjects[0]!.id}`} className="font-medium text-[color:var(--color-brand)] hover:underline">
+        <Link href={`${base}?subject=${subjects[0]!.id}`} className="font-medium text-[color:var(--color-brand-ink)] hover:underline">
           Voir le résultat annuel — {subjects[0]!.name}
         </Link>
       </p>
@@ -171,7 +171,7 @@ function AnnualPreview({ slug, classId, subjects }: { slug: string; classId: str
     <ul className="space-y-2">
       {subjects.map((s) => (
         <li key={s.id}>
-          <Link href={`${base}?subject=${s.id}`} className="text-sm font-medium text-[color:var(--color-brand)] hover:underline">
+          <Link href={`${base}?subject=${s.id}`} className="text-sm font-medium text-[color:var(--color-brand-ink)] hover:underline">
             Résultat annuel — {s.name}
           </Link>
         </li>

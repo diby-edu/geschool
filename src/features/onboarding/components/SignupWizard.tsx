@@ -178,8 +178,9 @@ export function SignupWizard() {
               onChange={(e) => setField('registrationNumber', e.target.value)}
             />
             <p className="mkt-wiz-hint">
-              Le code délivré par le Ministère, s&apos;il existe. Il n&apos;est pas nécessaire pour utiliser l&apos;application :
-              votre code de connexion (6 chiffres) vous est attribué automatiquement à la création.
+              Si le Ministère a donné un code à votre école, saisissez-le ici ; sinon, laissez vide. Dans les deux cas, l&apos;application
+              donne à votre école son propre <strong>code de connexion à 6 chiffres</strong> dès l&apos;inscription : c&apos;est lui que votre
+              personnel, vos enseignants et les parents utiliseront pour se connecter.
             </p>
             {err.registrationNumber ? <p className="mkt-wiz-hint" style={{ color: '#d1476b' }}>{err.registrationNumber[0]}</p> : null}
           </label>

@@ -236,7 +236,7 @@ function TeacherLine({ t, href, sortHead }: { t: TeacherOverview; href: string |
             ) : (
               <span className="font-semibold">{name}</span>
             )}
-            <span className={`block font-mono text-xs ${sortHead ? 'text-[color:var(--color-brand)]' : 'text-[color:var(--muted-foreground)]'}`}>{t.staff_number}</span>
+            <span className={`block font-mono text-xs ${sortHead ? 'text-[color:var(--color-brand-ink)]' : 'text-[color:var(--muted-foreground)]'}`}>{t.staff_number}</span>
           </span>
         </span>
       </td>

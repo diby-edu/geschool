@@ -125,7 +125,7 @@ export default async function MissingCallsPage({
                       <td className="py-1.5 text-right">
                         <Link
                           href={`?${periode.toString()}&prof=${encodeURIComponent(r.teacherId ?? '—')}`}
-                          className="text-xs text-[color:var(--color-brand)] hover:underline"
+                          className="text-xs text-[color:var(--color-brand-ink)] hover:underline"
                         >
                           Voir
                         </Link>
@@ -144,7 +144,7 @@ export default async function MissingCallsPage({
 
       {prof ? (
         <p className="text-sm">
-          <Link href={`?${periode.toString()}`} className="text-[color:var(--color-brand)] hover:underline">
+          <Link href={`?${periode.toString()}`} className="text-[color:var(--color-brand-ink)] hover:underline">
             ← Tous les enseignants
           </Link>
         </p>

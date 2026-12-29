@@ -29,8 +29,11 @@ type NavDef = {
   feature?: FeatureCode;
 };
 
-const QUOTIDIEN = 'Au quotidien';
+// Sections du design « forêt et ambre » (2026-11-19).
 const COMPTES = 'Comptes';
+const PEDAGOGIE = 'Pédagogie';
+const VIE_SCOLAIRE = 'Vie scolaire';
+const AIDE = 'Aide';
 
 const MODULES: NavDef[] = [
   { path: 'personnel', label: 'Personnel', any: ['users.view'], section: COMPTES, icon: 'personnel' },
@@ -42,16 +45,17 @@ const MODULES: NavDef[] = [
   // Le Comptable n'a que la paie : sans cette entrée, la page n'était joignable que par son tableau de bord.
   { path: 'teachers/heures', label: 'Heures et paie', any: ['teachers.payroll'], section: COMPTES, icon: 'enseignants' },
 
-  { path: 'schedule', label: 'Emploi du temps', any: ['schedule.view'], section: QUOTIDIEN, icon: 'edt', feature: 'schedule' },
-  { path: 'evaluations', label: 'Notes & évaluations', any: ['assessments.view'], section: QUOTIDIEN, icon: 'notes', feature: 'grades' },
-  { path: 'attendance', label: 'Présences', any: ['attendance.view', 'attendance.view_all'], section: QUOTIDIEN, icon: 'presences', feature: 'attendance' },
-  { path: 'bulletins', label: 'Bulletins', any: ['reports.view'], section: QUOTIDIEN, icon: 'bulletins', feature: 'bulletins' },
-  { path: 'annonces', label: 'Annonces', any: ['announcements.view'], section: QUOTIDIEN, icon: 'annonces', feature: 'announcements' },
-  { path: 'discipline', label: 'Discipline', any: ['discipline.view', 'discipline.create'], section: QUOTIDIEN, icon: 'presences', feature: 'discipline' },
+  { path: 'schedule', label: 'Emploi du temps', any: ['schedule.view'], section: PEDAGOGIE, icon: 'edt', feature: 'schedule' },
+  { path: 'evaluations', label: 'Notes & évaluations', any: ['assessments.view'], section: PEDAGOGIE, icon: 'notes', feature: 'grades' },
+  { path: 'bulletins', label: 'Bulletins', any: ['reports.view'], section: PEDAGOGIE, icon: 'bulletins', feature: 'bulletins' },
   // Configuration : accessible depuis Paramètres pour la direction ; l'enseignant garde le Programme.
-  { path: 'programme', label: 'Programme', any: ['subjects.view'], section: QUOTIDIEN, icon: 'edt', inHub: true },
+  { path: 'programme', label: 'Programme', any: ['subjects.view'], section: PEDAGOGIE, icon: 'edt', inHub: true },
+
+  { path: 'attendance', label: 'Présences', any: ['attendance.view', 'attendance.view_all'], section: VIE_SCOLAIRE, icon: 'presences', feature: 'attendance' },
+  { path: 'discipline', label: 'Discipline', any: ['discipline.view', 'discipline.create'], section: VIE_SCOLAIRE, icon: 'presences', feature: 'discipline' },
+  { path: 'annonces', label: 'Annonces', any: ['announcements.view'], section: VIE_SCOLAIRE, icon: 'annonces', feature: 'announcements' },
   // Lot 5 (0148) : écrire à la plateforme, même pendant une coupure d'abonnement.
-  { path: 'plateforme', label: 'Contacter la plateforme', any: ['support.contact'], section: COMPTES, icon: 'annonces' },
+  { path: 'plateforme', label: 'Contacter la plateforme', any: ['support.contact'], section: AIDE, icon: 'annonces' },
 ];
 
 /** Modules qu'ouvre l'espace Enseignant (son menu ne montre pas ceux de la Direction). */
@@ -91,7 +95,11 @@ export function buildSchoolNav(ctx: TenantContext, space: Space, extra: { headTe
   // Le professeur principal d'une classe a son espace : la matrice de SA classe,
   // les signalements, la certification. Visible seulement pour lui.
   if (extra.headTeacher && featureEnabled(ctx.disabledFeatures, 'grades')) {
-    nav.push({ href: `${base}/professeur-principal`, label: 'Professeur principal', section: QUOTIDIEN, icon: 'notes' });
+    // Rangé avec la pédagogie, avant la vie scolaire.
+    const pp: NavItem = { href: `${base}/professeur-principal`, label: 'Professeur principal', section: PEDAGOGIE, icon: 'notes' };
+    const firstAfter = nav.findIndex((n) => n.section === VIE_SCOLAIRE || n.section === AIDE);
+    if (firstAfter === -1) nav.push(pp);
+    else nav.splice(firstAfter, 0, pp);
   }
 
   // Notifications (cloche) et Paramètres (menu de la photo) vivent desormais dans

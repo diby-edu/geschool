@@ -6,6 +6,7 @@ import { requireWritable, hasPermission } from '@/lib/permissions';
 import { audit } from '@/lib/audit';
 import { AuthorizationError, ConflictError, NotFoundError } from '@/lib/errors';
 import { signAvatarUrls } from '@/lib/storage/avatars';
+import { ageLabel } from '@/lib/age';
 import { getOccurrence, type OccurrenceDetail } from './occurrences';
 import { uniqueStudents } from './targets';
 import { absentAtOpening, courseHours, hourAt } from './course-hours';
@@ -39,6 +40,8 @@ export type AppelStudent = {
   studentId: string;
   matricule: string;
   name: string;
+  /** « 12 ans », ou null sans date de naissance. */
+  age: string | null;
   photoUrl: string | null;
   /** État à l'heure en cours (ou, hors du cours, sur l'ensemble du cours). */
   status: string;
@@ -66,9 +69,9 @@ export type Appel = {
   currentHour: number | null;
 };
 
-type RosterEntry = { studentId: string; matricule: string; name: string; photoPath: string | null };
+type RosterEntry = { studentId: string; matricule: string; name: string; age: string | null; photoPath: string | null };
 
-type StudentJoin = { matricule: string; first_name: string; last_name: string; photo_url: string | null } | null;
+type StudentJoin = { matricule: string; first_name: string; last_name: string; photo_url: string | null; birth_date: string | null } | null;
 
 /**
  * Les élèves attendus à un cours : ceux des classes visées, plus ceux des
@@ -81,6 +84,7 @@ export async function loadRoster(ctx: TenantContext, occ: OccurrenceDetail): Pro
     studentId,
     matricule: s?.matricule ?? '',
     name: s ? `${s.last_name.toUpperCase()} ${s.first_name}` : '—',
+    age: ageLabel(s?.birth_date),
     photoPath: s?.photo_url ?? null,
   });
 
@@ -88,7 +92,7 @@ export async function loadRoster(ctx: TenantContext, occ: OccurrenceDetail): Pro
     occ.class_ids.length > 0
       ? supabase
           .from('student_enrollments')
-          .select('student_id, students(matricule, first_name, last_name, photo_url)')
+          .select('student_id, students(matricule, first_name, last_name, photo_url, birth_date)')
           .eq('school_id', ctx.school.id)
           .in('class_id', occ.class_ids)
           .eq('status', 'ENROLLED')
@@ -96,7 +100,7 @@ export async function loadRoster(ctx: TenantContext, occ: OccurrenceDetail): Pro
     occ.group_ids.length > 0
       ? supabase
           .from('student_groups')
-          .select('student_id, left_at, students(matricule, first_name, last_name, photo_url)')
+          .select('student_id, left_at, students(matricule, first_name, last_name, photo_url, birth_date)')
           .eq('school_id', ctx.school.id)
           .in('group_id', occ.group_ids)
           .lte('joined_at', occ.occurs_on)
@@ -162,6 +166,7 @@ export async function loadAppel(ctx: TenantContext, occurrenceId: string): Promi
       studentId: e.studentId,
       matricule: e.matricule,
       name: e.name,
+      age: e.age,
       photoUrl: e.photoPath ? (signedByPath.get(e.photoPath) ?? null) : null,
       status,
       minutesLate: rec?.minutes_late ?? 0,

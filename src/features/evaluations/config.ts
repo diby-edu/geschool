@@ -184,8 +184,8 @@ export async function seedDefaults(ctx: TenantContext): Promise<{ scale: boolean
   const existingCodes = new Set((types ?? []).map((t) => t.code));
   const defaults = [
     { code: 'INTERRO', name: 'Interrogation', default_coefficient: 1, sequence: 1 },
-    { code: 'DEVOIR', name: 'Devoir', default_coefficient: 2, sequence: 2 },
-    { code: 'COMPO', name: 'Composition', default_coefficient: 3, sequence: 3 },
+    { code: 'DEVOIR', name: 'Devoir', default_coefficient: 1, sequence: 2 },
+    { code: 'COMPO', name: 'Composition', default_coefficient: 1, sequence: 3 },
   ].filter((d) => !existingCodes.has(d.code));
 
   let typesCreated = 0;

@@ -114,7 +114,7 @@ export default async function SchoolBackupsPage({ params, searchParams }: { para
                       ) : (
                         <span className="inline-flex flex-wrap justify-end gap-3">
                           {canManage ? (
-                            <a href={`${base}/${b.id}/telecharger`} className="font-bold text-[color:var(--color-brand)] hover:underline">
+                            <a href={`${base}/${b.id}/telecharger`} className="font-bold text-[color:var(--color-brand-ink)] hover:underline">
                               Télécharger
                             </a>
                           ) : null}

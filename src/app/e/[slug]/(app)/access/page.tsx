@@ -136,7 +136,7 @@ export default async function AccessPage({
     const items: React.ReactNode[] = [];
     if (canUnlock && locked.has(a.user_id)) items.push(<SimpleSubmit key="u" action={unlockAction.bind(null, slug, a.user_id)} label="Débloquer le compte" small />);
     if (canSend && a.has_pending && a.account_status !== 'SUSPENDED') items.push(<SimpleSubmit key="s" action={sendAction.bind(null, slug, a.user_id)} label="Envoyer les identifiants" small />);
-    if (canResend && SUSPENDABLE.has(a.subject_kind) && a.activation_status !== 'ACTIVATED' && !a.has_pending && a.account_status !== 'SUSPENDED')
+    if (canResend && a.activation_status !== 'ACTIVATED' && !a.has_pending && a.account_status !== 'SUSPENDED')
       items.push(
         <ConfirmSubmit
           key="rs"
@@ -151,9 +151,9 @@ export default async function AccessPage({
         <ConfirmSubmit
           key="r"
           action={resetAction.bind(null, slug, a.user_id)}
-          label="Réinitialiser le mot de passe"
+          label="Renvoyer les identifiants (nouveau mot de passe)"
           variant="secondary"
-          confirmMessage={`Réinitialiser l'accès de ${a.name} ? Un nouveau mot de passe temporaire lui sera envoyé.`}
+          confirmMessage={`Renvoyer les identifiants à ${a.name} ? Un nouveau mot de passe temporaire lui sera envoyé par SMS ; l'ancien ne fonctionnera plus.`}
         />,
       );
     if (canChangeLogin && a.user_id !== ctx.user.id && !a.login_identifier.match(/^[A-Z0-9]+$/))
@@ -212,7 +212,7 @@ export default async function AccessPage({
       />
 
       <div className="rounded-2xl border px-4 py-3 text-sm" style={{ borderColor: 'color-mix(in srgb, var(--color-brand) 30%, transparent)', backgroundColor: 'color-mix(in srgb, var(--color-brand) 7%, var(--surface))' }}>
-        <b style={{ color: 'var(--color-brand)' }}>À quoi sert cette page ?</b> Chaque enseignant, parent et membre du personnel reçoit par SMS (ou par
+        <b style={{ color: 'var(--color-brand-ink)' }}>À quoi sert cette page ?</b> Chaque enseignant, parent et membre du personnel reçoit par SMS (ou par
         e-mail) un <b>identifiant</b> et un <b>mot de passe</b> pour se connecter à l’application. Ici, vous voyez qui a déjà utilisé son accès, et vous
         pouvez renvoyer ses identifiants s’il les a perdus, changer son mot de passe, ou lui couper l’accès.
       </div>

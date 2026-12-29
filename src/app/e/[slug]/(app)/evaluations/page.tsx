@@ -22,7 +22,7 @@ export const metadata: Metadata = { title: 'Notes & évaluations' };
 
 const STATUS_TONE: Record<string, string> = {
   DRAFT: 'text-[color:var(--muted-foreground)]',
-  OPEN: 'text-[color:var(--color-brand)]',
+  OPEN: 'text-[color:var(--color-brand-ink)]',
   CLOSED: 'text-[color:var(--foreground)]',
   PUBLISHED: 'text-[color:var(--color-success,green)]',
 };

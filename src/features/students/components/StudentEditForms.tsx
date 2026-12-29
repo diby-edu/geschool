@@ -77,9 +77,8 @@ export function StudentIdentityForm({ action, student, matriculeRequired }: { ac
                 <option value="" disabled>
                   —
                 </option>
-                <option value="M">Masculin</option>
-                <option value="F">Féminin</option>
-                <option value="OTHER">Autre</option>
+                <option value="M">Homme</option>
+                <option value="F">Femme</option>
               </Select>
             </Field>
             <Field label="Date de naissance" htmlFor="birthDate" required errors={err.birthDate}>

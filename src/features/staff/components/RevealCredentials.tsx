@@ -62,7 +62,7 @@ export function RevealCredentials({
                 <span className="rounded bg-[color:var(--color-brand-muted)] px-2 py-1 font-mono text-sm tracking-wider select-all">
                   {value}
                 </span>
-                <button type="button" onClick={() => copy(key, value)} className="text-xs text-[color:var(--color-brand)] hover:underline">
+                <button type="button" onClick={() => copy(key, value)} className="text-xs text-[color:var(--color-brand-ink)] hover:underline">
                   {copied === key ? 'Copié' : 'Copier'}
                 </button>
               </dd>

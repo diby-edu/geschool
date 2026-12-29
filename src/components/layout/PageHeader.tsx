@@ -17,16 +17,14 @@ export function PageHeader({
   action?: React.ReactNode;
 }) {
   return (
-    <section className="page-hero relative mb-6 overflow-hidden rounded-3xl px-5 py-5 sm:px-6">
-      <div aria-hidden className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full bg-white/10" />
-      <div aria-hidden className="pointer-events-none absolute -bottom-32 right-44 h-56 w-56 rounded-full bg-white/[0.06]" />
+    <section className="page-hero relative mb-6 overflow-hidden rounded-[14px] px-5 py-4 sm:px-6">
       <div className="relative flex flex-wrap items-center justify-between gap-4">
         <div className="flex min-w-0 items-center gap-4">
           <PageThemeBadge />
           <div className="min-w-0">
             <PageThemeEyebrow />
             <h1 className="text-2xl font-extrabold leading-tight tracking-tight">{title}</h1>
-            {description ? <p className="mt-0.5 text-sm opacity-90">{description}</p> : null}
+            {description ? <p className="mt-0.5 text-sm text-[color:var(--muted-foreground)]">{description}</p> : null}
           </div>
         </div>
         {action ? <div className="hero-actions shrink-0">{action}</div> : null}

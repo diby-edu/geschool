@@ -184,7 +184,7 @@ export function ConfigForm({
                     <a
                       href={c.href}
                       className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-medium hover:bg-[color:var(--color-brand-muted)]"
-                      style={c.configured ? { borderColor: 'var(--color-brand)', color: 'var(--color-brand)' } : undefined}
+                      style={c.configured ? { borderColor: 'var(--color-brand)', color: 'var(--color-brand-ink)' } : undefined}
                     >
                       {c.configured ? '✓' : '+'} Récréations de {c.name}
                     </a>

@@ -11,24 +11,24 @@ import type { FormState } from '@/lib/forms';
 
 type Opt = { id: string; name: string };
 
-function GuardianFields({ i, title }: { i: 1 | 2; title: string }) {
+function GuardianFields({ i, title, v }: { i: 1 | 2; title: string; v: Record<string, string> }) {
   return (
     <fieldset className="space-y-3 rounded-[--radius-card] border p-3">
       <legend className="px-1 text-xs font-medium text-[color:var(--muted-foreground)]">{title}</legend>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Prénom" htmlFor={`g${i}_firstName`}>
-          <Input id={`g${i}_firstName`} name={`g${i}_firstName`} />
+          <Input id={`g${i}_firstName`} name={`g${i}_firstName`} defaultValue={v[`g${i}_firstName`]} />
         </Field>
         <Field label="Nom" htmlFor={`g${i}_lastName`}>
-          <Input id={`g${i}_lastName`} name={`g${i}_lastName`} />
+          <Input id={`g${i}_lastName`} name={`g${i}_lastName`} defaultValue={v[`g${i}_lastName`]} />
         </Field>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Téléphone" htmlFor={`g${i}_phone`} hint="Sert d'identifiant de connexion">
-          <Input id={`g${i}_phone`} name={`g${i}_phone`} placeholder="01 02 03 04 05" />
+          <Input id={`g${i}_phone`} name={`g${i}_phone`} placeholder="01 02 03 04 05" defaultValue={v[`g${i}_phone`]} />
         </Field>
         <Field label="Lien" htmlFor={`g${i}_relationship`}>
-          <Select id={`g${i}_relationship`} name={`g${i}_relationship`} defaultValue={i === 1 ? 'FATHER' : 'MOTHER'}>
+          <Select id={`g${i}_relationship`} name={`g${i}_relationship`} defaultValue={v[`g${i}_relationship`] ?? (i === 1 ? 'FATHER' : 'MOTHER')}>
             <option value="FATHER">Père</option>
             <option value="MOTHER">Mère</option>
             <option value="TUTOR">Tuteur</option>
@@ -46,6 +46,7 @@ export function EnrollForm({
   classes,
   matriculeRequired,
   languages,
+  defaultClassId,
 }: {
   action: (prev: FormState, formData: FormData) => Promise<FormState>;
   classes: Opt[];
@@ -53,6 +54,8 @@ export function EnrollForm({
   matriculeRequired: boolean;
   /** Les langues vivantes 2 déjà ouvertes dans l'école. */
   languages: string[];
+  /** La classe déjà choisie (inscription à la suite dans la même classe). */
+  defaultClassId?: string | undefined;
 }) {
   const [state, formAction] = useActionState<FormState, FormData>(action, {});
   const v = state.values ?? {};
@@ -63,6 +66,42 @@ export function EnrollForm({
       <CardContent>
         <form action={formAction} className="space-y-5">
           {state.error ? <Alert tone="error">{state.error}</Alert> : null}
+          {state.error?.includes('Est-ce la même personne ?') ? (
+            <label className="flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-medium">
+              <input type="checkbox" name="memePersonne" value="1" />
+              Oui, c&apos;est la même personne : rattacher l&apos;élève quand même
+            </label>
+          ) : null}
+
+          {/* La classe d'abord (remarque du 01/11) : on inscrit souvent une classe entière à la suite. */}
+          <div>
+            <h2 className="mb-3 text-sm font-medium uppercase tracking-wide text-[color:var(--muted-foreground)]">
+              Classe
+            </h2>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="Classe" htmlFor="classId" required errors={err.classId}>
+                <Select id="classId" name="classId" required defaultValue={v.classId ?? defaultClassId ?? ''}>
+                  <option value="" disabled>
+                    —
+                  </option>
+                  {classes.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <Field label="Affecté par l’État ?" htmlFor="isStateAssigned" required errors={err.isStateAssigned}>
+                <Select id="isStateAssigned" name="isStateAssigned" required defaultValue={v.isStateAssigned ?? ''}>
+                  <option value="" disabled>
+                    —
+                  </option>
+                  <option value="1">Affecté</option>
+                  <option value="0">Non affecté</option>
+                </Select>
+              </Field>
+            </div>
+          </div>
 
           <div>
             <h2 className="mb-3 text-sm font-medium uppercase tracking-wide text-[color:var(--muted-foreground)]">
@@ -71,7 +110,7 @@ export function EnrollForm({
             <div className="space-y-3">
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field label="Prénom" htmlFor="firstName" required errors={err.firstName}>
-                  <Input id="firstName" name="firstName" defaultValue={v.firstName} required autoFocus />
+                  <Input id="firstName" name="firstName" defaultValue={v.firstName} required />
                 </Field>
                 <Field label="Nom" htmlFor="lastName" required errors={err.lastName}>
                   <Input id="lastName" name="lastName" defaultValue={v.lastName} required />
@@ -102,9 +141,8 @@ export function EnrollForm({
                     <option value="" disabled>
                       —
                     </option>
-                    <option value="M">Masculin</option>
-                    <option value="F">Féminin</option>
-                    <option value="OTHER">Autre</option>
+                    <option value="M">Homme</option>
+                    <option value="F">Femme</option>
                   </Select>
                 </Field>
                 <Field label="Date de naissance" htmlFor="birthDate" required errors={err.birthDate}>
@@ -114,28 +152,7 @@ export function EnrollForm({
                   <Input id="birthPlace" name="birthPlace" defaultValue={v.birthPlace} required />
                 </Field>
               </div>
-              <div className="grid gap-3 sm:grid-cols-3">
-                <Field label="Classe" htmlFor="classId" required errors={err.classId}>
-                  <Select id="classId" name="classId" required defaultValue={v.classId ?? ''}>
-                    <option value="" disabled>
-                      —
-                    </option>
-                    {classes.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </Select>
-                </Field>
-                <Field label="Statut" htmlFor="isStateAssigned" required errors={err.isStateAssigned}>
-                  <Select id="isStateAssigned" name="isStateAssigned" required defaultValue={v.isStateAssigned ?? ''}>
-                    <option value="" disabled>
-                      —
-                    </option>
-                    <option value="1">Affecté</option>
-                    <option value="0">Non affecté</option>
-                  </Select>
-                </Field>
+              <div className="grid gap-3 sm:grid-cols-2">
                 <Field
                   label="LV2"
                   htmlFor="lv2"
@@ -178,7 +195,7 @@ export function EnrollForm({
                   name="photo"
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
-                  className="block w-full text-sm text-[color:var(--muted-foreground)] file:mr-3 file:rounded-[--radius-card] file:border-0 file:bg-[color:var(--color-brand-muted)] file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-[color:var(--color-brand)]"
+                  className="block w-full text-sm text-[color:var(--muted-foreground)] file:mr-3 file:rounded-[--radius-card] file:border-0 file:bg-[color:var(--color-brand-muted)] file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-[color:var(--color-brand-ink)]"
                 />
               </Field>
             </div>
@@ -193,12 +210,19 @@ export function EnrollForm({
               créé automatiquement pour chacun ; laissez vide pour en omettre un.
             </p>
             <div className="space-y-3">
-              <GuardianFields i={1} title="Responsable 1" />
-              <GuardianFields i={2} title="Responsable 2 (facultatif)" />
+              <GuardianFields i={1} title="Responsable 1" v={v} />
+              <GuardianFields i={2} title="Responsable 2 (facultatif)" v={v} />
             </div>
           </div>
 
-          <SubmitButton>Inscrire l&apos;élève</SubmitButton>
+          <div className="flex flex-wrap gap-2">
+            <SubmitButton name="suite" value="liste">
+              Enregistrer
+            </SubmitButton>
+            <SubmitButton name="suite" value="autre" variant="secondary">
+              Enregistrer et inscrire un autre élève dans cette classe
+            </SubmitButton>
+          </div>
         </form>
       </CardContent>
     </Card>

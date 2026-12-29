@@ -104,7 +104,7 @@ export function YearSwitcher({
               href={manageHref}
               role="menuitem"
               onClick={() => setOpen(false)}
-              className="mt-1 flex items-center gap-2 border-t px-3 py-2 text-sm text-[color:var(--color-brand)] hover:bg-[color:var(--color-brand-muted)]"
+              className="mt-1 flex items-center gap-2 border-t px-3 py-2 text-sm text-[color:var(--color-brand-ink)] hover:bg-[color:var(--color-brand-muted)]"
             >
               <Settings2 className="h-4 w-4" aria-hidden /> Gérer les années scolaires
             </Link>

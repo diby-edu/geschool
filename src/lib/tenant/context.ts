@@ -2,8 +2,9 @@ import 'server-only';
 
 import { cache } from 'react';
 import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
-import { NotFoundError, UnauthenticatedError } from '@/lib/errors';
+import { NotFoundError } from '@/lib/errors';
 import type { RoleCode } from '@/lib/permissions/roles';
 import { personName } from '@/lib/person-name';
 
@@ -121,13 +122,17 @@ export const getTenantContext = cache(async (slug: string): Promise<TenantContex
   );
   // Jeton refuse ou expire : non connecte. Toute autre erreur (reseau, base) est
   // une vraie panne, a ne pas confondre avec « introuvable » ni « deconnecte ».
+  // Session coupee alors que le jeton passait encore le middleware (deconnexion
+  // ailleurs, acces suspendu) : retour a la connexion plutot qu'une page
+  // d'erreur (vu par le mouchard le 01/11).
+  const toLogin = (): never => redirect(`/login?next=${encodeURIComponent(`/e/${slug}/dashboard`)}`);
   if (error) {
-    if (status === 401) throw new UnauthenticatedError();
+    if (status === 401) return toLogin();
     throw new Error(`Contexte d'établissement indisponible : ${error.message}`);
   }
 
   const row = data as AppContextRow | null;
-  if (!row) throw new UnauthenticatedError();
+  if (!row) return toLogin();
   const { user, school } = row;
   if (!school) throw new NotFoundError();
 

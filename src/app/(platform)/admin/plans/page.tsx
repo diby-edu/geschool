@@ -53,7 +53,7 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
                     <ConfirmSubmit action={deletePlanAction.bind(null, p.id)} label="Supprimer" variant="secondary" confirmMessage={`Supprimer le plan « ${p.name} » ?`} />
                   </div>
                   <details>
-                    <summary className="cursor-pointer text-sm text-[color:var(--color-brand)]">Modifier</summary>
+                    <summary className="cursor-pointer text-sm text-[color:var(--color-brand-ink)]">Modifier</summary>
                     <div className="mt-3"><PlanForm action={savePlanAction.bind(null, p.id)} defaults={p} submitLabel="Enregistrer" /></div>
                   </details>
                 </CardContent>
@@ -102,7 +102,7 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
                       />
                     </div>
                     <details>
-                      <summary className="cursor-pointer text-sm text-[color:var(--color-brand)]">Modifier</summary>
+                      <summary className="cursor-pointer text-sm text-[color:var(--color-brand-ink)]">Modifier</summary>
                       <div className="mt-3">
                         <ModuleForm action={saveModuleAction.bind(null, m.id)} defaults={m} submitLabel="Enregistrer" />
                       </div>

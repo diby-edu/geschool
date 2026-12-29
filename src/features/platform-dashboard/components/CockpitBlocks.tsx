@@ -12,7 +12,7 @@ import { daysWithoutText, isAtRisk, money, monthShort, type CockpitSchool, type 
 
 function More({ href, children }: { href: string; children: React.ReactNode }) {
   return (
-    <Link href={href} className="inline-flex items-center gap-1.5 text-sm font-bold text-[color:var(--color-brand)] hover:underline">
+    <Link href={href} className="inline-flex items-center gap-1.5 text-sm font-bold text-[color:var(--color-brand-ink)] hover:underline">
       {children} <ArrowRight className="h-3.5 w-3.5" aria-hidden />
     </Link>
   );

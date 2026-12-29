@@ -264,7 +264,7 @@ export function RuleForm({
                       : { backgroundColor: 'var(--surface)' }
                   }
                 >
-                  <span className="block text-sm font-bold" style={severity === s ? { color: 'var(--color-brand)' } : undefined}>
+                  <span className="block text-sm font-bold" style={severity === s ? { color: 'var(--color-brand-ink)' } : undefined}>
                     {SEVERITY_LABELS[s]}
                   </span>
                   <span className="block text-xs text-[color:var(--muted-foreground)]">

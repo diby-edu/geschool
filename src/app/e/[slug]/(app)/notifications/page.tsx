@@ -69,7 +69,7 @@ export default async function NotificationsPage({ params }: { params: Promise<{ 
                         </span>
                         <span className="block text-sm text-[color:var(--muted-foreground)]">{a.body}</span>
                       </span>
-                      <span className="text-sm font-semibold text-[color:var(--color-brand)]">Voir →</span>
+                      <span className="text-sm font-semibold text-[color:var(--color-brand-ink)]">Voir →</span>
                     </CardContent>
                   </Card>
                 </Link>
@@ -107,7 +107,7 @@ export default async function NotificationsPage({ params }: { params: Promise<{ 
                             {href ? (
                               <>
                                 {' · '}
-                                <Link href={href} className="font-semibold text-[color:var(--color-brand)] hover:underline">
+                                <Link href={href} className="font-semibold text-[color:var(--color-brand-ink)] hover:underline">
                                   Voir
                                 </Link>
                               </>

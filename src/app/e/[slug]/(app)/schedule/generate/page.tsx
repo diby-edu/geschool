@@ -247,13 +247,13 @@ export default async function GeneratePage({
               { n: '③', t: 'Découpage et génération', d: 'Ici : comment répartir les heures (2+2, 1+1+1+1…), puis « Générer ».', link: null, on: true },
             ].map((s) => (
               <div key={s.n} className="rounded-2xl border px-4 py-3" style={{ borderColor: s.on ? 'var(--color-brand)' : 'var(--border)', backgroundColor: 'var(--surface)' }}>
-                <div className="text-sm font-extrabold" style={s.on ? { color: 'var(--color-brand)' } : undefined}>
+                <div className="text-sm font-extrabold" style={s.on ? { color: 'var(--color-brand-ink)' } : undefined}>
                   {s.n} {s.t}
                 </div>
                 <p className="text-xs text-[color:var(--muted-foreground)]">
                   {s.d}{' '}
                   {s.link ? (
-                    <Link href={s.link.href} className="font-semibold text-[color:var(--color-brand)] hover:underline">
+                    <Link href={s.link.href} className="font-semibold text-[color:var(--color-brand-ink)] hover:underline">
                       {s.link.label}
                     </Link>
                   ) : null}

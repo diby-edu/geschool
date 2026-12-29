@@ -58,8 +58,11 @@ export function AssessmentForm({
   const v = { ...defaults, ...(state.values ?? {}) } as Record<string, string | number | undefined>;
   const val = (k: string) => (v[k] === undefined || v[k] === null ? '' : String(v[k]));
   const today = new Date().toISOString().slice(0, 10);
-  const [maxScore, setMaxScore] = useState<string>(val('maxScore') || '20');
-  const coefficient = coefficientFromMaxScore(Number(maxScore) || 0);
+  // Le professeur choisit le coefficient ; la note se saisit sur 20 × coefficient
+  // (coefficient 2 = notée sur 40). La moyenne ramène chaque note sur 20 puis la
+  // pondère par son coefficient : décidé le 01/11.
+  const [coefficient, setCoefficient] = useState<string>(String(coefficientFromMaxScore(Number(val('maxScore') || '20') || 20)));
+  const maxScore = String(Math.round((Number(coefficient) || 0) * 20 * 100) / 100);
   const singleSubject = lockSubjectIfSingle && refs.subjects.length === 1 ? refs.subjects[0] : null;
   // Une seule classe proposee = deja choisie avant d'arriver ici (dossier de
   // classe du tableau de bord enseignant) : la reproposer en menu serait une
@@ -181,20 +184,21 @@ export function AssessmentForm({
             <Field label="Date" htmlFor="assessmentDate" required errors={err.assessmentDate}>
               <Input id="assessmentDate" name="assessmentDate" type="date" defaultValue={val('assessmentDate') || today} required />
             </Field>
-            <Field label="Noté sur" htmlFor="maxScore" required errors={err.maxScore}>
+            <Field label="Coefficient" htmlFor="coefficient" required errors={err.maxScore} hint="1 = sur 20, 2 = sur 40, 3 = sur 60.">
               <Input
-                id="maxScore"
-                name="maxScore"
+                id="coefficient"
                 type="number"
                 min="0.5"
+                max="10"
                 step="0.5"
-                value={maxScore}
-                onChange={(e) => setMaxScore(e.target.value)}
+                value={coefficient}
+                onChange={(e) => setCoefficient(e.target.value)}
                 required
               />
             </Field>
-            <Field label="Coefficient (automatique)" htmlFor="coefficient-display">
-              <Input id="coefficient-display" value={coefficient} disabled title="Coefficient = barème / 20, calculé automatiquement." />
+            <Field label="Noté sur (automatique)" htmlFor="maxScore-display">
+              <Input id="maxScore-display" value={maxScore} disabled title="20 × coefficient" />
+              <input type="hidden" name="maxScore" value={maxScore} />
             </Field>
           </div>
 

@@ -171,7 +171,7 @@ export function LevelsCard({ levels }: { levels: NonNullable<StaffOverview['leve
           </ul>
           {rest.length > 0 ? (
             <details className="group/more mt-1.5">
-              <summary className="cursor-pointer list-none rounded-lg px-1 py-1.5 text-xs font-semibold text-[color:var(--color-brand)] hover:underline [&::-webkit-details-marker]:hidden">
+              <summary className="cursor-pointer list-none rounded-lg px-1 py-1.5 text-xs font-semibold text-[color:var(--color-brand-ink)] hover:underline [&::-webkit-details-marker]:hidden">
                 <span className="group-open/more:hidden">Voir les {rest.length} autres niveaux</span>
                 <span className="hidden group-open/more:inline">Masquer les {rest.length} autres niveaux</span>
               </summary>

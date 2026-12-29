@@ -46,7 +46,7 @@ function Empty({ children }: { children: React.ReactNode }) {
 function More({ href, children }: { href: string | undefined; children: React.ReactNode }) {
   if (!href) return null;
   return (
-    <Link href={href} className="mt-3 inline-flex items-center gap-1.5 text-sm font-bold text-[color:var(--color-brand)] hover:underline">
+    <Link href={href} className="mt-3 inline-flex items-center gap-1.5 text-sm font-bold text-[color:var(--color-brand-ink)] hover:underline">
       {children} <ArrowRight className="h-3.5 w-3.5" aria-hidden />
     </Link>
   );
@@ -203,7 +203,7 @@ export function EnrollmentsCard({ rows, base, canOpen }: { rows: RecentEnrollmen
             <li key={e.student_id} className="flex items-center gap-2.5 py-2">
               <div className="min-w-0 flex-1">
                 {canOpen ? (
-                  <Link href={`${base}/students/${e.student_id}`} className="truncate text-[13px] font-bold hover:text-[color:var(--color-brand)]">{e.name}</Link>
+                  <Link href={`${base}/students/${e.student_id}`} className="truncate text-[13px] font-bold hover:text-[color:var(--color-brand-ink)]">{e.name}</Link>
                 ) : (
                   <p className="truncate text-[13px] font-bold">{e.name}</p>
                 )}
@@ -270,7 +270,7 @@ export function AnnouncementsCard({ rows, base }: { rows: AnnouncementItem[]; ba
             const st = ANNOUNCEMENT_STATUS[a.status] ?? { label: a.status, tone: 'muted' as const };
             return (
               <li key={a.id} className="flex items-center gap-2.5 py-2">
-                <Link href={`${base}/annonces/${a.id}`} className="min-w-0 flex-1 truncate text-[13px] font-bold hover:text-[color:var(--color-brand)]">
+                <Link href={`${base}/annonces/${a.id}`} className="min-w-0 flex-1 truncate text-[13px] font-bold hover:text-[color:var(--color-brand-ink)]">
                   {a.title}
                 </Link>
                 {a.at ? <span className="text-[11px] text-[color:var(--muted-foreground)]">{formatDate(a.at.slice(0, 10))}</span> : null}

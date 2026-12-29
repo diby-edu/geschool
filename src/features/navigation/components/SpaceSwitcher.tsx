@@ -24,7 +24,7 @@ export function SpaceSwitcher({ slug, current, spaces }: { slug: string; current
             className="rounded-[--radius-card] px-2.5 py-1.5 font-medium"
             style={
               space === current
-                ? { background: 'var(--color-brand)', color: '#fff' }
+                ? { background: 'var(--color-brand)', color: 'var(--color-brand-foreground)' }
                 : { color: 'var(--muted-foreground)' }
             }
           >

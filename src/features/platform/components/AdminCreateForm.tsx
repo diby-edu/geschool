@@ -35,7 +35,7 @@ export function AdminCreateForm({ action }: { action: (prev: CreateAdminState, f
           ) : (
             <p className="text-sm text-[color:var(--muted-foreground)]">Ce compte garde son mot de passe actuel.</p>
           )}
-          <Link href="/admin/administrateurs" className="inline-block text-sm font-bold text-[color:var(--color-brand)] hover:underline">
+          <Link href="/admin/administrateurs" className="inline-block text-sm font-bold text-[color:var(--color-brand-ink)] hover:underline">
             Revenir aux administrateurs
           </Link>
         </CardContent>

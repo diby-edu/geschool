@@ -68,7 +68,7 @@ export function AvatarMenu({
           // eslint-disable-next-line @next/next/no-img-element -- URL signée du stockage, durée courte
           <img src={photoUrl} alt="" className="h-8 w-8 rounded-full object-cover" />
         ) : (
-          <span className="grid h-8 w-8 place-items-center rounded-full text-xs font-extrabold" style={{ backgroundColor: 'var(--color-brand-muted)', color: 'var(--color-brand)' }}>
+          <span className="grid h-8 w-8 place-items-center rounded-full text-xs font-extrabold" style={{ backgroundColor: 'var(--color-brand-muted)', color: 'var(--color-brand-ink)' }}>
             {initials}
           </span>
         )}

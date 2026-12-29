@@ -44,7 +44,7 @@ export function OwnerTransferForm({
             </p>
           </>
         ) : null}
-        <Link href={`/admin/etablissements/${schoolId}?onglet=personnes`} className="text-sm font-bold text-[color:var(--color-brand)] hover:underline">
+        <Link href={`/admin/etablissements/${schoolId}?onglet=personnes`} className="text-sm font-bold text-[color:var(--color-brand-ink)] hover:underline">
           Voir les personnes de l’école
         </Link>
       </div>

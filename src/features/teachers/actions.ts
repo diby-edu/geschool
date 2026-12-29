@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { getTenantContext } from '@/lib/tenant/context';
 import { runFormAction, formValues, type FormState } from '@/lib/forms';
 import { teacherSchema } from './schemas';
-import { createTeacher, updateTeacher, archiveTeacher } from './service';
+import { createTeacher, updateTeacher, archiveTeacher, setTeacherSubjects } from './service';
 import { createTeacherAccess, createMissingTeacherAccesses } from '@/services/teacher-access';
 import { writeServiceDefaults } from './service-defaults';
 import { EMPLOYMENT_TYPES, type ServiceDefaults } from './service-types';
@@ -24,7 +24,6 @@ function parse(fd: FormData) {
     phone: fd.get('phone') ?? '',
     email: fd.get('email') ?? '',
     address: fd.get('address') ?? '',
-    specialty: fd.get('specialty') ?? '',
     employmentType: fd.get('employmentType') ?? undefined,
     status: fd.get('status') ?? 'ACTIVE',
     hireDate: fd.get('hireDate') ?? '',
@@ -36,10 +35,14 @@ function parse(fd: FormData) {
   });
 }
 
+const UUID = /^[0-9a-f-]{36}$/i;
+const subjectIdsOf = (fd: FormData) => fd.getAll('subjectIds').map(String).filter((v) => UUID.test(v));
+
 export async function createTeacherAction(slug: string, _p: FormState, fd: FormData): Promise<FormState> {
   return runFormAction(async () => {
     const ctx = await getTenantContext(slug);
-    await createTeacher(ctx, parse(fd));
+    const id = await createTeacher(ctx, parse(fd));
+    await setTeacherSubjects(ctx, id, subjectIdsOf(fd));
     redirect(`/e/${slug}/teachers?created=1`);
   }).then(withValues(fd));
 }
@@ -48,6 +51,7 @@ export async function updateTeacherAction(slug: string, id: string, _p: FormStat
   return runFormAction(async () => {
     const ctx = await getTenantContext(slug);
     await updateTeacher(ctx, id, parse(fd));
+    await setTeacherSubjects(ctx, id, subjectIdsOf(fd));
     redirect(`/e/${slug}/teachers?updated=1`);
   }).then(withValues(fd));
 }

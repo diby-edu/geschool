@@ -20,7 +20,7 @@ export function StudentAvatar({ name, photoUrl, size = 9 }: { name: string; phot
   return (
     <span
       className="grid shrink-0 place-items-center rounded-full text-xs font-semibold"
-      style={{ width: px, height: px, backgroundColor: 'var(--color-brand-muted)', color: 'var(--color-brand)' }}
+      style={{ width: px, height: px, backgroundColor: 'var(--color-brand-muted)', color: 'var(--color-brand-ink)' }}
     >
       {initials(name)}
     </span>

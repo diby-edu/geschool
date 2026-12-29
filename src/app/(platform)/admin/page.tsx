@@ -125,7 +125,7 @@ export default async function PlatformDashboardPage() {
       <div id="paiement-des-ecoles" className="grid gap-4 lg:grid-cols-[1fr_1fr]">
         <SituationsCard s={s} />
         <Card>
-          <BlocHead title="Activité récente" sub="Les dernières actions sur la plateforme" right={<Link href="/admin/journal" className="text-sm font-bold text-[color:var(--color-brand)] hover:underline">Tout le journal</Link>} />
+          <BlocHead title="Activité récente" sub="Les dernières actions sur la plateforme" right={<Link href="/admin/journal" className="text-sm font-bold text-[color:var(--color-brand-ink)] hover:underline">Tout le journal</Link>} />
           {overview.activity.length === 0 ? (
             <p className="mt-4 text-sm text-[color:var(--muted-foreground)]">Aucune activité récente.</p>
           ) : (

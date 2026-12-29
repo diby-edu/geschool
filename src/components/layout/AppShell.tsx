@@ -46,8 +46,11 @@ export function AppShell({
         <NavProgress />
         <HoverPrefetch />
       </Suspense>
-      {/* Menu sombre en clair comme en sombre : variante « mixte » de la Mosaïque. */}
-      <aside className="zone-sombre border-b md:border-b-0 md:border-r" style={{ backgroundColor: 'var(--surface)' }}>
+      {/* Menu vert forêt en clair comme en sombre (design « forêt et ambre »). */}
+      <aside
+        className="zone-sombre border-b md:sticky md:top-0 md:h-dvh md:overflow-y-auto md:border-b-0 md:border-r"
+        style={{ backgroundColor: 'var(--forest)' }}
+      >
         {back ? (
           <Link
             href={back.href}
@@ -76,7 +79,7 @@ export function AppShell({
       <div className="flex min-w-0 flex-col">
         <header
           className="flex items-center justify-between gap-4 border-b px-5 py-3"
-          style={{ backgroundColor: 'var(--surface)' }}
+          style={{ backgroundColor: 'var(--background)' }}
         >
           {topBar ? (
             <TopBar data={topBar} live={headerExtra} />

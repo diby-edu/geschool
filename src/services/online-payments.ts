@@ -4,6 +4,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { publicEnv } from '@/lib/env';
 import { confirmInvoice, createInvoice, paydunyaConfigured, type InvoiceItem } from '@/lib/paydunya';
 import { clean as normalizePlatformSms } from '@/features/sms/platform';
+import { ValidationError } from '@/lib/errors';
 
 /**
  * Paiement en ligne (PayDunya, 0157), pour TOUT ce qu'une école paie : son
@@ -68,8 +69,9 @@ export type StartInput = {
 /** Crée le paiement « en attente » et la facture PayDunya ; renvoie l'adresse de la page de paiement. */
 export async function startOnlinePayment(input: StartInput): Promise<{ paymentId: string; url: string }> {
   const offer = await readOnlineOffer();
-  if (!offer.open) throw new Error('Le paiement en ligne n’est pas encore ouvert.');
-  if (!(input.amount > 0)) throw new Error('Montant invalide.');
+  // Messages clairs pour la personne (et non « erreur inattendue ») : relevé par le mouchard le 01/11.
+  if (!offer.open) throw new ValidationError('Le paiement en ligne n’est pas disponible pour le moment. Réessayez plus tard ou contactez l’établissement.');
+  if (!(input.amount > 0)) throw new ValidationError('Montant invalide.');
   const fee = feeOf(input.amount, offer.feePct);
   const db = admin();
 

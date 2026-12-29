@@ -125,3 +125,26 @@ export async function listActiveTeachers(ctx: TenantContext): Promise<{ id: stri
     .order('last_name');
   return (data ?? []).map((t) => ({ id: t.id, name: `${t.first_name} ${t.last_name}` }));
 }
+
+/** Les matières actives de l'école, avec leurs ordres d'enseignement (cases du formulaire enseignant). */
+export async function listSubjectChoices(ctx: TenantContext): Promise<{ id: string; name: string; tracks: string[] }[]> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from('subjects')
+    .select('id, name, tracks')
+    .eq('school_id', ctx.school.id)
+    .eq('is_active', true)
+    .order('name');
+  return (data ?? []).map((s) => ({ id: s.id, name: s.name, tracks: (s.tracks ?? []) as string[] }));
+}
+
+/** Les matières qu'un enseignant sait enseigner (qualifications, pas affectations). */
+export async function teacherSubjectIds(ctx: TenantContext, teacherId: string): Promise<string[]> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from('teacher_subjects')
+    .select('subject_id')
+    .eq('school_id', ctx.school.id)
+    .eq('teacher_id', teacherId);
+  return (data ?? []).map((r) => r.subject_id);
+}

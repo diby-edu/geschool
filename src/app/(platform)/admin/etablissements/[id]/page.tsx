@@ -103,7 +103,7 @@ export default async function PlatformSchoolPage({
     <div className="mx-auto max-w-5xl space-y-5">
       <section
         className="relative overflow-hidden rounded-[1.75rem] p-6 text-white shadow-sm"
-        style={{ background: 'linear-gradient(115deg, #3730a3 0%, #6d28d9 52%, #c026d3 100%)' }}
+        style={{ background: 'radial-gradient(circle at 85% 10%, rgba(233,162,59,0.22) 0, transparent 42%), linear-gradient(115deg, #0e2a25 0%, #163c35 55%, #24524a 100%)' }}
       >
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
@@ -150,7 +150,7 @@ export default async function PlatformSchoolPage({
           </div>
           <div className="grid gap-4 lg:grid-cols-2">
             <Card>
-              <BlocHead title="Santé" sub="Les 5 derniers jours de cours" right={<Link href="/admin/sante" className="text-sm font-bold text-[color:var(--color-brand)] hover:underline">Toutes les écoles</Link>} />
+              <BlocHead title="Santé" sub="Les 5 derniers jours de cours" right={<Link href="/admin/sante" className="text-sm font-bold text-[color:var(--color-brand-ink)] hover:underline">Toutes les écoles</Link>} />
               <div className="mt-3">
                 {health ? (
                   <>
@@ -168,7 +168,7 @@ export default async function PlatformSchoolPage({
               </div>
             </Card>
             <Card>
-              <BlocHead title="Abonnement et paiements" right={<Link href={`${base}?onglet=abonnement`} className="text-sm font-bold text-[color:var(--color-brand)] hover:underline">Détail</Link>} />
+              <BlocHead title="Abonnement et paiements" right={<Link href={`${base}?onglet=abonnement`} className="text-sm font-bold text-[color:var(--color-brand-ink)] hover:underline">Détail</Link>} />
               <div className="mt-3">
                 <Fact label="Situation"><Pill tone={situationTone}>{subscriptionText(sub)}</Pill></Fact>
                 <Fact label="Argent reçu cette année">{money(payments.paidThisYear, payments.currency)}</Fact>

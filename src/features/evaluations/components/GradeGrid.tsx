@@ -66,7 +66,10 @@ export function GradeGrid({
                 <StudentAvatar name={s.name} photoUrl={s.photoUrl} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium">{s.name}</span>
-                  <span className="block truncate font-mono text-xs text-[color:var(--muted-foreground)]">{s.matricule}</span>
+                  <span className="block truncate font-mono text-xs text-[color:var(--muted-foreground)]">
+                    {s.matricule}
+                    {s.age ? ` · ${s.age}` : ''}
+                  </span>
                 </span>
                 {s.exempt ? (
                   <span className="shrink-0 px-2 text-sm italic text-[color:var(--muted-foreground)]">Dispensé</span>

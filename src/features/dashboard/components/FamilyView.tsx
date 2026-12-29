@@ -36,7 +36,7 @@ export function FamilyView({ ctx, data, sp }: { ctx: TenantContext; data: Family
           <span className="text-sm">
             <strong>{data.unreadNotifications}</strong> notification(s) non lue(s)
           </span>
-          <Link href={`${base}/notifications`} className="text-sm font-medium text-[color:var(--color-brand)] hover:underline">
+          <Link href={`${base}/notifications`} className="text-sm font-medium text-[color:var(--color-brand-ink)] hover:underline">
             Consulter
           </Link>
         </Card>

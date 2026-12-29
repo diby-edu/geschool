@@ -40,25 +40,9 @@ export function TypeForm({
             <Input id="name" name="name" defaultValue={g('name')} required maxLength={120} placeholder="Devoir" />
           </Field>
         </div>
-        <div className="w-36">
-          <Field
-            label="Poids habituel"
-            htmlFor="defaultCoefficient"
-            required
-            errors={err.defaultCoefficient}
-            hint="2 = compte double."
-          >
-            <Input
-              id="defaultCoefficient"
-              name="defaultCoefficient"
-              type="number"
-              min="0.01"
-              step="0.01"
-              defaultValue={g('default_coefficient', 1)}
-              required
-            />
-          </Field>
-        </div>
+        {/* Toujours noté sur 20, coefficient 1 : c'est le professeur qui choisit le
+            coefficient de chaque évaluation (2 = notée sur 40). Décidé le 01/11. */}
+        <input type="hidden" name="defaultCoefficient" value="1" />
         <div className="w-28">
           <Field label="Rang" htmlFor="sequence" errors={err.sequence} hint="Ordre d’affichage.">
             <Input id="sequence" name="sequence" type="number" min="0" defaultValue={g('sequence', 0)} />

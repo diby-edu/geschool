@@ -124,7 +124,7 @@ export default async function TechnicalPage({ searchParams }: { searchParams: Pr
             className="rounded-xl border px-3 py-1.5 text-sm font-semibold"
             style={
               t.key === tab
-                ? { background: 'var(--color-brand)', color: '#fff', borderColor: 'var(--color-brand)' }
+                ? { background: 'var(--color-brand)', color: 'var(--color-brand-foreground)', borderColor: 'var(--color-brand)' }
                 : { borderColor: 'var(--border)', background: 'var(--surface)' }
             }
           >
@@ -200,7 +200,7 @@ function Overview({ s, srv, period, series }: { s: TechnicalStatus; srv: ServerS
             <Row label="En attente d’accusé de réception">{s.sms.pending}</Row>
             <Row label="Dernier échec">{s.sms.lastFailure ? `${quand(s.sms.lastFailure.at)} · ${s.sms.lastFailure.error ?? ''}` : '—'}</Row>
             <div className="pt-2 text-sm">
-              <Link href="/admin/sms" className="font-bold text-[color:var(--color-brand)] hover:underline">
+              <Link href="/admin/sms" className="font-bold text-[color:var(--color-brand-ink)] hover:underline">
                 Page SMS
               </Link>
             </div>
@@ -463,7 +463,7 @@ function DatabaseTab({ s, srv, series }: { s: TechnicalStatus; srv: ServerStatus
                         <td className="py-1.5 pr-3">{b.durationMs ? `${Math.round(b.durationMs / 1000)} s` : '—'}</td>
                         <td className="py-1.5 text-right">
                           {b.status === 'OK' && b.onDisk && b.fileName ? (
-                            <a href={`/admin/technique/sauvegarde/${b.fileName}`} className="font-bold text-[color:var(--color-brand)] hover:underline">
+                            <a href={`/admin/technique/sauvegarde/${b.fileName}`} className="font-bold text-[color:var(--color-brand-ink)] hover:underline">
                               Télécharger
                             </a>
                           ) : b.status === 'OK' ? (
@@ -512,7 +512,7 @@ function Curves({ period, series }: { period: PeriodKey; series: SeriesPoint[] |
                 className="rounded-lg border px-2 py-0.5 text-xs font-semibold"
                 style={
                   x.key === period
-                    ? { background: 'var(--color-brand)', color: '#fff', borderColor: 'var(--color-brand)' }
+                    ? { background: 'var(--color-brand)', color: 'var(--color-brand-foreground)', borderColor: 'var(--color-brand)' }
                     : { borderColor: 'var(--border)' }
                 }
               >
@@ -754,7 +754,7 @@ function SecurityTab({ security, s }: { security: Security | null; s: TechnicalS
             </div>
           )}
           <p className="pt-2 text-xs">
-            <Link href="/admin/journal" className="font-bold text-[color:var(--color-brand)] hover:underline">
+            <Link href="/admin/journal" className="font-bold text-[color:var(--color-brand-ink)] hover:underline">
               Tout le journal
             </Link>
           </p>

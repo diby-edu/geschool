@@ -30,7 +30,7 @@ export function enrollSchemaFor(matriculeRequired: boolean) {
       : z.string().trim().max(40).optional().or(z.literal('')),
     firstName: z.string().trim().min(1, 'Prénom requis.').max(80),
     lastName: z.string().trim().min(1, 'Nom requis.').max(80),
-    gender: z.enum(['M', 'F', 'OTHER'], { message: 'Sexe requis.' }),
+    gender: z.enum(['M', 'F'], { message: 'Sexe requis : Homme ou Femme.' }),
     birthDate: z.iso.date('Date de naissance requise.'),
     birthPlace: z.string().trim().min(1, 'Lieu de naissance requis.').max(120),
     classId: z.uuid('Classe requise.'),

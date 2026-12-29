@@ -189,7 +189,7 @@ function Option({ label, selected, onClick }: { label: string; selected: boolean
         className="flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left text-sm hover:bg-[color:var(--color-brand-muted)]"
       >
         <span className="truncate">{label}</span>
-        {selected ? <Check className="size-4 shrink-0" style={{ color: 'var(--color-brand)' }} aria-hidden /> : null}
+        {selected ? <Check className="size-4 shrink-0" style={{ color: 'var(--color-brand-ink)' }} aria-hidden /> : null}
       </button>
     </li>
   );

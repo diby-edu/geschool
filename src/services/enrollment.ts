@@ -141,6 +141,64 @@ export async function enrollStudent(ctx: TenantContext, input: EnrollInput): Pro
   };
 }
 
+/** Marque du message qui fait apparaître la case « C'est la même personne ». */
+export const SAME_PERSON_MARK = 'Est-ce la même personne ?';
+
+const fold = (s: string) =>
+  s
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z]/gi, '')
+    .toLowerCase();
+
+/**
+ * Avant d'inscrire (remarque du 01/11) : un numéro déjà pris par un tuteur au
+ * nom différent rattacherait l'enfant à cette autre personne ; un même nom avec
+ * un autre numéro crée sans doute un doublon. On le dit, et on attend que
+ * l'école confirme. Renvoie le message à afficher, ou null.
+ */
+export async function guardianDoubts(ctx: TenantContext, guardians: GuardianInput[]): Promise<string | null> {
+  if (guardians.length === 0) return null;
+  const admin = createAdminClient('auth.create_user');
+  const doubts: string[] = [];
+  for (const g of guardians) {
+    const phone = normalizePhone(g.phone, ctx.school.countryCode);
+    if (!phone) continue; // le contrôle du numéro le signalera
+    const name = fold(`${g.lastName}${g.firstName}`);
+    const { data: byPhone } = await admin
+      .from('guardians')
+      .select('first_name, last_name')
+      .eq('school_id', ctx.school.id)
+      .eq('phone_e164', phone)
+      .maybeSingle();
+    if (byPhone) {
+      if (name && fold(`${byPhone.last_name}${byPhone.first_name}`) !== name) {
+        doubts.push(
+          `Le numéro ${g.phone} est déjà celui de ${byPhone.last_name.toUpperCase()} ${byPhone.first_name} : l'élève lui sera rattaché.`,
+        );
+      }
+      continue;
+    }
+    if (!g.lastName || !g.firstName) continue;
+    const { data: byName } = await admin
+      .from('guardians')
+      .select('first_name, last_name, phone_display, phone_e164')
+      .eq('school_id', ctx.school.id)
+      .ilike('last_name', g.lastName)
+      .ilike('first_name', g.firstName)
+      .limit(1);
+    const twin = byName?.[0];
+    if (twin) {
+      doubts.push(
+        `${twin.last_name.toUpperCase()} ${twin.first_name} est déjà enregistré(e) avec le numéro ${twin.phone_display ?? twin.phone_e164} : un second numéro créerait un deuxième compte.`,
+      );
+    }
+  }
+  return doubts.length === 0
+    ? null
+    : `${doubts.join(' ')} ${SAME_PERSON_MARK} Si oui, cochez la case ci-dessous et enregistrez à nouveau ; sinon, corrigez le numéro.`;
+}
+
 /**
  * Rattache un responsable a un eleve : le retrouve par son telephone dans
  * l'ecole, ou le cree avec son acces (compte Parent). Le lien est idempotent.

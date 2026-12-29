@@ -53,6 +53,16 @@ rm -rf "$ART/.next/static"; cp -r .next/static "$ART/.next/static"
 # Les secrets ne voyagent jamais dans l'artefact.
 rm -f "$ART/.env.local"
 
+# Paquets « externes » renommés par la compilation (pg-71df57fbe79e18ab -> pg) :
+# Next les range dans .next/node_modules sous forme de liens vers le disque du
+# poste, que l'envoi n'emporte pas (node_modules exclu). Constaté le 31/10/2026 :
+# la page Sauvegardes plantait en ligne, « Cannot find package pg-71df… ». On
+# note leurs noms ici et on recrée les liens sur le serveur après l'install.
+EXTERNALS=""
+if [[ -d .next/standalone/.next/node_modules ]]; then
+  EXTERNALS="$(ls .next/standalone/.next/node_modules | xargs)"
+fi
+
 # --- 2. Envoi ----------------------------------------------------------------
 
 say "Envoi de la release $RELEASE"
@@ -75,7 +85,7 @@ tar czf - ecosystem.config.cjs | ssh "$VPS_HOST" "tar xzf - -C '$APP_DIR'"
 say "Install prod (hoisted) + bascule + reload"
 ssh "$VPS_HOST" bash -euo pipefail -s <<REMOTE
 export PATH="$NODE_BIN:\$PATH"
-APP_DIR="$APP_DIR"; RELEASE="$RELEASE"; HEALTH_URL="$HEALTH_URL"; KEEP_RELEASES="$KEEP_RELEASES"
+APP_DIR="$APP_DIR"; RELEASE="$RELEASE"; HEALTH_URL="$HEALTH_URL"; KEEP_RELEASES="$KEEP_RELEASES"; EXTERNALS="$EXTERNALS"
 
 if [[ ! -f "\$APP_DIR/shared/.env.local" ]]; then
   echo "shared/.env.local absent sur le serveur : le creer une fois depuis .env.example." >&2
@@ -93,6 +103,21 @@ echo "-> pnpm install --prod (hoisted)"
 pnpm install --prod --frozen-lockfile --node-linker=hoisted --ignore-scripts --ignore-workspace
 
 ln -sfn "\$APP_DIR/shared/.env.local" "\$APP_DIR/releases/\$RELEASE/.env.local"
+
+# Liens des paquets externes renommés (voir plus haut) : pg-<empreinte> -> node_modules/pg.
+if [[ -n "\$EXTERNALS" ]]; then
+  mkdir -p .next/node_modules
+  for ext in \$EXTERNALS; do
+    pkg="\${ext%-*}"
+    if [[ -d "node_modules/\$pkg" ]]; then
+      ln -sfn "../../node_modules/\$pkg" ".next/node_modules/\$ext"
+      echo "-> paquet externe \$ext -> \$pkg"
+    else
+      echo "paquet externe \$ext : node_modules/\$pkg introuvable" >&2
+      exit 1
+    fi
+  done
+fi
 
 PREVIOUS=""
 [[ -L "\$APP_DIR/current" ]] && PREVIOUS="\$(readlink -f "\$APP_DIR/current")"

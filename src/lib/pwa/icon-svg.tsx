@@ -17,4 +17,4 @@ export function CapGlyph({ size, color = '#ffffff' }: { size: number; color?: st
 }
 
 export const BRAND_BLUE = '#3f4bc4';
-export const BRAND_GRADIENT = 'linear-gradient(135deg, #4a44e0 0%, #6d7cff 100%)';
+export const BRAND_GRADIENT = 'linear-gradient(135deg, #0e2a25 0%, #24524a 100%)';

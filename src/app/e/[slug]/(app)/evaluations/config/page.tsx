@@ -118,7 +118,7 @@ export default async function EvaluationConfigPage({
                   </div>
                   {canScales ? (
                     <details className="mt-2">
-                      <summary className="cursor-pointer text-sm text-[color:var(--color-brand)]">Modifier</summary>
+                      <summary className="cursor-pointer text-sm text-[color:var(--color-brand-ink)]">Modifier</summary>
                       <div className="mt-3">
                         <ScaleForm action={saveScaleAction.bind(null, slug, s.id)} defaults={s} submitLabel="Enregistrer" />
                       </div>
@@ -155,7 +155,7 @@ export default async function EvaluationConfigPage({
                     <div>
                       <span className="font-medium">{t.name}</span>{' '}
                       <span className="text-xs text-[color:var(--muted-foreground)]">
-                        {t.code} · coef. {t.default_coefficient}
+                        {t.code}
                         {t.counts_in_average ? '' : ' · hors moyenne'}
                       </span>
                     </div>
@@ -170,7 +170,7 @@ export default async function EvaluationConfigPage({
                   </div>
                   {canTypes ? (
                     <details className="mt-2">
-                      <summary className="cursor-pointer text-sm text-[color:var(--color-brand)]">Modifier</summary>
+                      <summary className="cursor-pointer text-sm text-[color:var(--color-brand-ink)]">Modifier</summary>
                       <div className="mt-3">
                         <TypeForm action={saveTypeAction.bind(null, slug, t.id)} defaults={t} submitLabel="Enregistrer" />
                       </div>

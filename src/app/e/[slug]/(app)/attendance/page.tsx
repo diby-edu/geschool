@@ -260,7 +260,7 @@ export default async function AttendancePage({
                   <td className="px-3 py-2 text-[color:var(--muted-foreground)]">{o.teacher ?? '—'}</td>
                   <td className="px-3 py-2">{o.register_status ? (REG_LABEL[o.register_status] ?? o.register_status) : '—'}</td>
                   <td className="px-3 py-2 text-right">
-                    <Link href={`${base}/${o.id}`} className="text-sm text-[color:var(--color-brand)] hover:underline">
+                    <Link href={`${base}/${o.id}`} className="text-sm text-[color:var(--color-brand-ink)] hover:underline">
                       Voir
                     </Link>
                   </td>

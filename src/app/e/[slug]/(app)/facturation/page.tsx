@@ -128,7 +128,7 @@ export default async function FacturationPage({ params, searchParams }: { params
                 {quota.unlimited ? 'Aucune limite ce mois-ci.' : `${quota.used.toLocaleString('fr-FR')} / ${quota.limit.toLocaleString('fr-FR')} utilisés ce mois-ci.`}
               </p>
             ) : null}
-            <Link href={`${base}/parametres/sms`} className="text-sm font-bold text-[color:var(--color-brand)] hover:underline">
+            <Link href={`${base}/parametres/sms`} className="text-sm font-bold text-[color:var(--color-brand-ink)] hover:underline">
               {offer?.open && canManage ? 'Acheter des SMS' : 'Voir les SMS'}
             </Link>
           </CardContent>
@@ -138,7 +138,7 @@ export default async function FacturationPage({ params, searchParams }: { params
           <CardContent className="space-y-2">
             <div className="flex items-baseline justify-between gap-2">
               <h2 className="text-sm font-semibold">Mes reçus</h2>
-              <Link href={`${base}/facturation/recus`} className="text-sm font-medium text-[color:var(--color-brand)] hover:underline">
+              <Link href={`${base}/facturation/recus`} className="text-sm font-medium text-[color:var(--color-brand-ink)] hover:underline">
                 Tous les reçus
               </Link>
             </div>

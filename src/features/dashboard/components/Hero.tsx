@@ -45,7 +45,7 @@ export function Hero({
   return (
     <section
       className="relative overflow-hidden rounded-[1.75rem] p-6 text-white shadow-sm sm:p-7"
-      style={{ background: 'linear-gradient(115deg, #3730a3 0%, #6d28d9 52%, #c026d3 100%)' }}
+      style={{ background: 'radial-gradient(circle at 85% 10%, rgba(233,162,59,0.22) 0, transparent 42%), linear-gradient(115deg, #0e2a25 0%, #163c35 55%, #24524a 100%)' }}
       aria-label="Bienvenue"
     >
       <div aria-hidden className="pointer-events-none absolute -right-14 -top-24 h-72 w-72 rounded-full bg-white/10" />
@@ -77,7 +77,7 @@ export function Hero({
         <div className="flex shrink-0 flex-col items-start gap-2 sm:items-end">
           <span className="whitespace-nowrap rounded-full bg-white/20 px-3.5 py-1.5 text-xs font-medium">{periodText}</span>
           {schoolCode ? (
-            <span className="whitespace-nowrap rounded-full bg-white px-3.5 py-1.5 text-xs text-[#3730a3]">
+            <span className="whitespace-nowrap rounded-full bg-white px-3.5 py-1.5 text-xs text-[#0e2a25]">
               Code école <b className="ml-1.5 font-mono text-[15px] tracking-[0.18em]">{schoolCode}</b>
             </span>
           ) : null}

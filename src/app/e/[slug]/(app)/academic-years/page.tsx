@@ -72,7 +72,7 @@ export default async function AcademicYearsPage({
                         {y.name}
                       </Link>
                       {y.is_current ? (
-                        <span className="rounded-full bg-[color:var(--color-brand-muted)] px-2 py-0.5 text-xs text-[color:var(--color-brand)]">
+                        <span className="rounded-full bg-[color:var(--color-brand-muted)] px-2 py-0.5 text-xs text-[color:var(--color-brand-ink)]">
                           Courante
                         </span>
                       ) : null}

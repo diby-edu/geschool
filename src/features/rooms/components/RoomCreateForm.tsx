@@ -297,7 +297,7 @@ function ModeCard({
           : { backgroundColor: 'var(--surface)' }
       }
     >
-      <span className="block text-sm font-bold" style={selected ? { color: 'var(--color-brand)' } : undefined}>
+      <span className="block text-sm font-bold" style={selected ? { color: 'var(--color-brand-ink)' } : undefined}>
         {title}
       </span>
       <span className="block text-xs text-[color:var(--muted-foreground)]">{hint}</span>

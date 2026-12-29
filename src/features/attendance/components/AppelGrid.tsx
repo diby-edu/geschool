@@ -48,6 +48,7 @@ export function AppelGrid({ students, hours, timezone }: { students: AppelStuden
             <tr>
               <th className="px-3 py-2">Matricule</th>
               <th className="px-3 py-2">Élève</th>
+              <th className="px-3 py-2">Âge</th>
               <th className="px-3 py-2">État</th>
               {multi ? <th className="px-3 py-2">Heures d’absence</th> : null}
               <th className="px-3 py-2">Observation</th>
@@ -60,6 +61,7 @@ export function AppelGrid({ students, hours, timezone }: { students: AppelStuden
                 <tr key={s.studentId} className="border-t">
                   <td className="px-3 py-1.5 font-mono text-xs text-[color:var(--muted-foreground)]">{s.matricule}</td>
                   <td className="px-3 py-1.5">{s.name}</td>
+                  <td className="px-3 py-1.5 text-xs">{s.age ?? '—'}</td>
                   <td className="px-3 py-1.5" style={absent ? { color: 'var(--color-danger)', fontWeight: 600 } : undefined}>
                     {absent ? (STATUS_LABEL[s.status === 'EXCUSED' ? 'EXCUSED' : 'ABSENT']) : STATUS_LABEL.PRESENT}
                   </td>

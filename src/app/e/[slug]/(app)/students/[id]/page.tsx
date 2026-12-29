@@ -194,7 +194,7 @@ export default async function StudentDetailPage({
                     <div>
                       <span className="font-medium">{g.name}</span>
                       {g.isPrimary ? (
-                        <span className="ml-2 rounded-full bg-[color:var(--color-brand-muted)] px-2 py-0.5 text-xs text-[color:var(--color-brand)]">
+                        <span className="ml-2 rounded-full bg-[color:var(--color-brand-muted)] px-2 py-0.5 text-xs text-[color:var(--color-brand-ink)]">
                           Contact principal
                         </span>
                       ) : null}

@@ -17,12 +17,15 @@ export function ChangeLoginForm({
   current,
   byPhone,
   small = false,
+  back,
 }: {
   action: (prev: FormState, formData: FormData) => Promise<FormState>;
   /** L'identifiant actuel, tel qu'affiché. */
   current: string;
   byPhone: boolean;
   small?: boolean;
+  /** La page où revenir après l'enregistrement (sinon Gestion des accès). */
+  back?: string;
 }) {
   const [state, formAction] = useActionState<FormState, FormData>(action, {});
   const [open, setOpen] = useState(false);
@@ -36,6 +39,7 @@ export function ChangeLoginForm({
   }
   return (
     <form action={formAction} className="flex w-full max-w-sm flex-col gap-2 text-left">
+      {back ? <input type="hidden" name="back" value={back} /> : null}
       {state.error ? <Alert tone="error">{state.error}</Alert> : null}
       <label className="text-xs font-medium">
         {byPhone ? 'Nouveau numéro' : 'Nouvel e-mail'} <span className="text-[color:var(--muted-foreground)]">(actuel : {current})</span>

@@ -142,7 +142,7 @@ export default async function SchedulePage({
                         </p>
                       </div>
                       <div className="flex items-center gap-2">
-                        <Link href={`${base}/${v.id}`} className="text-sm text-[color:var(--color-brand)] hover:underline">
+                        <Link href={`${base}/${v.id}`} className="text-sm text-[color:var(--color-brand-ink)] hover:underline">
                           Ouvrir
                         </Link>
                         {canCreate && v.status === 'DRAFT' ? (

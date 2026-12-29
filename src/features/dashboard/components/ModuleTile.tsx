@@ -11,9 +11,9 @@ export type Tone = 'green' | 'indigo' | 'violet' | 'amber';
 
 /** Dégradés dont l'extrémité la plus claire garde un contraste ≥ 4,5:1 avec le texte blanc (calculé, pas estimé). */
 const GRADIENT: Record<Tone, string> = {
-  green: 'linear-gradient(135deg, #065f46 0%, #0a7d55 100%)',
-  indigo: 'linear-gradient(135deg, #3730a3 0%, #5b50e6 100%)',
-  violet: 'linear-gradient(135deg, #6d28d9 0%, #8347ea 100%)',
+  green: 'linear-gradient(135deg, #0e4d3c 0%, #1f7a5f 100%)',
+  indigo: 'linear-gradient(135deg, #0e2a25 0%, #24524a 100%)',
+  violet: 'linear-gradient(135deg, #134e4a 0%, #227a70 100%)',
   amber: 'linear-gradient(135deg, #92400e 0%, #b45309 100%)',
 };
 

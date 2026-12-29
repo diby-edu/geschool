@@ -48,7 +48,7 @@ export default async function FunctionTemplatesPage({ searchParams }: { searchPa
           <Link
             key={t.code}
             href={`/admin/fonctions?f=${t.code}`}
-            className={`rounded-xl border px-3 py-1.5 text-sm ${current?.code === t.code ? 'border-[color:var(--color-brand)] bg-[color:var(--color-brand)] font-bold text-white' : 'bg-[color:var(--surface)]'}`}
+            className={`rounded-xl border px-3 py-1.5 text-sm ${current?.code === t.code ? 'border-[color:var(--color-brand)] bg-[color:var(--color-brand)] font-bold text-[color:var(--color-brand-foreground)]' : 'bg-[color:var(--surface)]'}`}
           >
             {t.label}
             {t.custom ? ' ✦' : ''}
@@ -56,7 +56,7 @@ export default async function FunctionTemplatesPage({ searchParams }: { searchPa
         ))}
         <Link
           href="/admin/fonctions?f=nouvelle"
-          className={`rounded-xl border border-dashed px-3 py-1.5 text-sm font-bold ${nouvelle ? 'bg-[color:var(--color-brand)] text-white' : 'text-[color:var(--color-brand)]'}`}
+          className={`rounded-xl border border-dashed px-3 py-1.5 text-sm font-bold ${nouvelle ? 'bg-[color:var(--color-brand)] text-[color:var(--color-brand-foreground)]' : 'text-[color:var(--color-brand-ink)]'}`}
         >
           + Nouvelle fonction
         </Link>

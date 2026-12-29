@@ -170,7 +170,7 @@ export function ModulePicker({
                       ? ''
                       : 'Pas de réduction prévue pour le moment.'}
                 </p>
-                <Link href={parent.href} className="text-xs font-bold text-[color:var(--color-brand)] hover:underline">
+                <Link href={parent.href} className="text-xs font-bold text-[color:var(--color-brand-ink)] hover:underline">
                   Voir les élèves activés →
                 </Link>
               </div>

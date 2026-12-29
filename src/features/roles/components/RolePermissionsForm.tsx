@@ -71,7 +71,7 @@ export function RolePermissionsForm({
                 </p>
                 {locked ? null : (
                   <span className="flex gap-3 text-xs">
-                    <button type="button" className="text-[color:var(--color-brand)] hover:underline" onClick={() => setGroup(group, true)}>
+                    <button type="button" className="text-[color:var(--color-brand-ink)] hover:underline" onClick={() => setGroup(group, true)}>
                       Tout cocher
                     </button>
                     <button type="button" className="text-[color:var(--muted-foreground)] hover:underline" onClick={() => setGroup(group, false)}>

@@ -84,8 +84,8 @@ export function StaffForm({
                   <option value="" disabled>
                     — Sélectionner —
                   </option>
-                  <option value="F">Féminin</option>
-                  <option value="M">Masculin</option>
+                  <option value="F">Femme</option>
+                  <option value="M">Homme</option>
                 </Select>
               </Field>
               <Field label="Date de naissance" htmlFor="birthDate" errors={err.birthDate} hint="Facultatif">

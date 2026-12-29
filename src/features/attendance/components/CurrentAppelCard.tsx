@@ -211,7 +211,10 @@ export function CurrentAppelCard({
                   <StudentAvatar name={s.name} photoUrl={s.photoUrl} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium">{s.name}</span>
-                    <span className="block truncate font-mono text-xs text-[color:var(--muted-foreground)]">{s.matricule}</span>
+                    <span className="block truncate font-mono text-xs text-[color:var(--muted-foreground)]">
+                      {s.matricule}
+                      {s.age ? ` · ${s.age}` : ''}
+                    </span>
                   </span>
                   {s.status === 'ABSENT' ? (
                     <span
