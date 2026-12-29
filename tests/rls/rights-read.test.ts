@@ -77,6 +77,18 @@ describe('Accès écrits par le serveur seul (migration 0175)', () => {
   });
 });
 
+describe('Ce qu’une école ne règle pas elle-même (migration 0176)', () => {
+  it.each(["status = 'ACTIVE'", "slug = 'rlstest-vole'", "login_code = 'VOLE99'"])('le fondateur ne change pas « %s »', async (set) => {
+    // Une valeur différente de l'actuelle : sans changement, la garde laisse passer.
+    const sql = set.startsWith('status') ? "update schools set status = 'ARCHIVED' where id = $1" : `update schools set ${set} where id = $1`;
+    expect(await refusedAs(f.a.adminUserId, sql, [f.a.schoolId])).toBe('42501');
+  });
+
+  it('le fondateur modifie toujours le nom de son école', async () => {
+    expect(await updatedAs(f.a.adminUserId, "update schools set name = name || ' ' where id = $1", [f.a.schoolId])).toBe(1);
+  });
+});
+
 describe('Sa propre fiche (migration 0138)', () => {
   // Le 2026-10-25 : un enseignant pouvait écrire son propre taux horaire et son
   // contrat, donc gonfler sa paie ; un parent, son téléphone et son statut.

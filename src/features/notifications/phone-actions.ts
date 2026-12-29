@@ -2,6 +2,7 @@
 
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
+import { isPushEndpoint } from '@/lib/push-endpoint';
 import { getUserWithRetry } from '@/lib/supabase/get-user';
 import { pushToUsers, replacePushSubscription } from '@/services/push';
 
@@ -12,7 +13,7 @@ import { pushToUsers, replacePushSubscription } from '@/services/push';
  */
 
 const subscriptionSchema = z.object({
-  endpoint: z.url().max(1000),
+  endpoint: z.url().max(1000).refine(isPushEndpoint, 'Service de notification non reconnu.'),
   keys: z.object({ p256dh: z.string().min(10).max(300), auth: z.string().min(4).max(100) }),
 });
 

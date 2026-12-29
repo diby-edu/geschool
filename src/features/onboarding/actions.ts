@@ -3,15 +3,14 @@
 import { redirect } from 'next/navigation';
 import { headers } from 'next/headers';
 import { createClient } from '@/lib/supabase/server';
+import { clientIp } from '@/lib/client-ip';
 import { runFormAction, formValues, type FormState } from '@/lib/forms';
 import { registerSchool } from '@/services/onboarding';
 import { registerSchoolSchema } from './schemas';
 
 /** IP de l'appelant, depuis l'en-tete transmis par nginx (reverse proxy). */
 async function callerIp(): Promise<string> {
-  const h = await headers();
-  const forwarded = h.get('x-forwarded-for');
-  return forwarded?.split(',')[0]?.trim() || 'unknown';
+  return clientIp(await headers()) ?? 'unknown';
 }
 
 export async function registerSchoolAction(_prev: FormState, fd: FormData): Promise<FormState> {

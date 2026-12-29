@@ -6,6 +6,9 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -121,7 +124,7 @@ jobs:
           # validation Zod des variables publiques doit passer.
           NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
           NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder-anon-key-for-build-only
-          NEXT_PUBLIC_APP_URL: https://geschool.numerik360.com
+          NEXT_PUBLIC_APP_URL: https://exemple.test
           NEXT_PUBLIC_PLATFORM_NAME: Gestion Scolaire
 
       - name: Assemblage de l'artefact standalone

@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { publicEnv } from '@/lib/env';
+import { PASSWORD_RESET_COOKIE } from '@/lib/auth/reset-cookie';
 import { getClaimsWithRetry, getUserWithRetry } from '@/lib/supabase/get-user';
 import { supabaseFetch } from '@/lib/supabase/limited-fetch';
 import type { Database } from '@/types/database';
@@ -87,7 +88,9 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
   // Verification complete ici (pages rares) : un jeton encore valide dont la
   // session a ete coupee (acces suspendu) renverrait sinon la personne vers « / »
   // a chaque tentative de reconnexion, jusqu'a l'expiration du jeton.
-  if (claims && !mustChange && (pathname === '/login' || pathname === '/first-login')) {
+  // Exception : la personne vient du lien « mot de passe oublié ».
+  const resetting = pathname === '/first-login' && request.cookies.has(PASSWORD_RESET_COOKIE);
+  if (claims && !mustChange && !resetting && (pathname === '/login' || pathname === '/first-login')) {
     const user = await getUserWithRetry(supabase);
     if (user && user.app_metadata?.must_change_password !== true) {
       const url = request.nextUrl.clone();

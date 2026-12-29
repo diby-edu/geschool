@@ -16,6 +16,15 @@ export type ListParams = {
   to: number;
 };
 
+/**
+ * Texte cherché, sans les caractères qui ont un sens dans un filtre PostgREST
+ * (« , ( ) " \\ » séparent des conditions ; « % * » sont des jokers) : une
+ * recherche ne doit jamais ajouter une condition au filtre.
+ */
+export function searchTerm(q: string): string {
+  return q.replace(/[,()"\\%*]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 100);
+}
+
 export type RawSearchParams = Record<string, string | string[] | undefined>;
 
 /**
@@ -41,7 +50,7 @@ export function parseListParams(
   const from = (page - 1) * pageSize;
   const to = from + pageSize - 1;
 
-  return { q: (pick('q') ?? '').trim(), sort, dir, page, pageSize, from, to };
+  return { q: searchTerm(pick('q') ?? ''), sort, dir, page, pageSize, from, to };
 }
 
 export function pageCount(total: number, pageSize: number): number {

@@ -2,6 +2,7 @@ import { getTenantContext } from '@/lib/tenant/context';
 import { toAppError } from '@/lib/errors';
 import { requirePermission } from '@/lib/permissions';
 import { audit } from '@/lib/audit';
+import { csvCell } from '@/lib/csv';
 import { buildPayroll } from '@/features/teachers/payroll';
 
 /**
@@ -18,14 +19,13 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
     const rows = await buildPayroll(ctx, month);
     await audit(ctx, { action: 'payroll.export', module: 'teachers', entityType: 'school', entityId: ctx.school.id, after: { month } });
 
-    const esc = (s: string) => (/[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
     const num = (n: number) => String(Math.round(n * 100) / 100).replace('.', ',');
     const lines = [
-      `Heures faites et paie à l'heure — ${month} — ${ctx.school.name}`,
+      csvCell(`Heures faites et paie à l'heure — ${month} — ${ctx.school.name}`),
       ['Enseignant', 'Type', 'Heures faites', 'Sans appel', 'Quota par semaine', 'Heures payées', 'Taux (F/h)', 'Montant (F)'].join(';'),
       ...rows.map((r) =>
         [
-          esc(r.name),
+          csvCell(r.name),
           r.kind === 'HOURLY' ? 'Vacataire' : 'Permanent',
           num(r.result.doneHours),
           num(r.result.unattestedHours),

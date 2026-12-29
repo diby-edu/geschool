@@ -111,7 +111,7 @@ const serverSchema = z.object({
   // d'envoi sur téléphone (la cloche marche quand même).
   VAPID_PUBLIC_KEY: z.string().default(''),
   VAPID_PRIVATE_KEY: z.string().default(''),
-  VAPID_SUBJECT: z.string().default('mailto:support@hebergementci.com'),
+  VAPID_SUBJECT: z.string().default(''),
   PAYDUNYA_MASTER_KEY: z.string().default(''),
   PAYDUNYA_PRIVATE_KEY: z.string().default(''),
   PAYDUNYA_PUBLIC_KEY: z.string().default(''),

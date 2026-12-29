@@ -19,6 +19,13 @@ next-env.d.ts
 .env.*.local
 .env.production
 .env.development
+.env.*
+!.env.example
+*.dump
+*.pfx
+*.jks
+*.keystore
+*.gsbak
 solver-service/.env
 *.pem
 *.key

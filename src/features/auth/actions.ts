@@ -3,6 +3,8 @@
 import { redirect } from 'next/navigation';
 import { cookies } from 'next/headers';
 import { createClient, getAuthenticatedUser } from '@/lib/supabase/server';
+import { safeInternalPath } from '@/lib/safe-path';
+import { PASSWORD_RESET_COOKIE } from '@/lib/auth/reset-cookie';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { publicEnv } from '@/lib/env';
 import {
@@ -15,6 +17,7 @@ import {
 import { SCHOOL_CODE_COOKIE } from './constants';
 import { normalizeIdentifier } from '@/lib/auth/identifier';
 import { attemptKey, clearFailures, isLockedOut, LOCKED_MESSAGE, recordFailure } from '@/services/login-lockout';
+import { allowPasswordReset } from '@/services/login-lockout';
 import { resolveAuthEmail, resolveSchoolBySlug, resolveSchoolByCode } from './service';
 
 /**
@@ -55,11 +58,8 @@ async function noteLogin(supabase: Awaited<ReturnType<typeof createClient>>, use
   if (error) console.error('[auth] last_login_at non enregistré :', error.message);
 }
 
-function safeNext(next: unknown): string {
-  // N'accepte qu'un chemin interne, jamais une URL absolue (open redirect)
-  if (typeof next === 'string' && next.startsWith('/') && !next.startsWith('//')) return next;
-  return '/';
-}
+// N'accepte qu'un chemin interne, jamais une URL absolue (open redirect)
+const safeNext = (next: unknown): string => safeInternalPath(next);
 
 // ---------------------------------------------------------------------------
 // Connexion par email (personnel, Super Admin)
@@ -275,6 +275,7 @@ export async function completeFirstLogin(
   // le middleware ne renvoie plus vers /first-login (le nouveau JWT reflete
   // must_change_password = false).
   await supabase.auth.refreshSession();
+  (await cookies()).delete(PASSWORD_RESET_COOKIE);
 
   redirect('/');
 }
@@ -290,6 +291,11 @@ export async function requestPasswordReset(
   const parsed = passwordResetRequestSchema.safeParse({ email: formData.get('email') });
   // Reponse toujours identique : ne jamais reveler si l'adresse existe.
   if (!parsed.success) {
+    return { error: 'Si cette adresse est connue, un lien vient de vous être envoyé.' };
+  }
+
+  // Au-delà de la limite, même réponse : rien ne dit qu'une demande est ignorée.
+  if (!(await allowPasswordReset(parsed.data.email))) {
     return { error: 'Si cette adresse est connue, un lien vient de vous être envoyé.' };
   }
 

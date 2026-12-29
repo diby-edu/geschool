@@ -1,7 +1,8 @@
 import 'server-only';
 
 import { createAdminClient } from '@/lib/supabase/admin';
-import { serverEnv } from '@/lib/env';
+import { publicEnv, serverEnv } from '@/lib/env';
+import { isPushEndpoint } from '@/lib/push-endpoint';
 
 /**
  * Notifications sur le téléphone (Web Push, 0171).
@@ -49,7 +50,7 @@ export async function pushMany(items: { userIds: string[]; message: PushMessage 
         admin.from('push_subscriptions' as never).select('id, user_id, endpoint, p256dh, auth').in('user_id', ids),
         admin.from('notification_preferences' as never).select('user_id, muted').in('user_id', ids),
       ]);
-      subs.push(...((s1 ?? []) as Sub[]));
+      subs.push(...((s1 ?? []) as Sub[]).filter((s) => isPushEndpoint(s.endpoint)));
       for (const p of (p1 ?? []) as { user_id: string; muted: string[] | null }[]) muted.set(p.user_id, new Set(p.muted ?? []));
     }
     if (subs.length === 0) return 0;
@@ -68,7 +69,10 @@ export async function pushMany(items: { userIds: string[]; message: PushMessage 
 
     const webpush = (await import('web-push')).default;
     const e = serverEnv();
-    webpush.setVapidDetails(e.VAPID_SUBJECT, e.VAPID_PUBLIC_KEY, e.VAPID_PRIVATE_KEY);
+    // Contact exigé par les services de notification : l'adresse du site, à défaut de réglage.
+    const site = publicEnv.NEXT_PUBLIC_APP_URL;
+    const contact = e.VAPID_SUBJECT || (site.startsWith('https:') ? site : 'mailto:dev@example.com');
+    webpush.setVapidDetails(contact, e.VAPID_PUBLIC_KEY, e.VAPID_PRIVATE_KEY);
     let sent = 0;
     const gone = new Set<string>();
     // Par paquets : un établissement entier peut viser des centaines d'appareils.

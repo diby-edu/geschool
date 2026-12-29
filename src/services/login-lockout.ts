@@ -2,6 +2,8 @@ import 'server-only';
 
 import { headers } from 'next/headers';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { clientIp } from '@/lib/client-ip';
+import { serverEnv } from '@/lib/env';
 
 /**
  * Verrouillage apres essais de connexion rates.
@@ -19,6 +21,8 @@ import { createAdminClient } from '@/lib/supabase/admin';
 
 export const MAX_FAILURES = 5;
 export const WINDOW_MINUTES = 15;
+/** Par adresse IP, tous comptes confondus. Large : toute une école sort souvent par la même adresse. */
+export const MAX_FAILURES_PER_IP = 60;
 export const LOCKED_MESSAGE = `Trop de tentatives. Réessayez dans ${WINDOW_MINUTES} minutes.`;
 
 /** Cle stable d'une tentative : minuscules, sans espaces. */
@@ -27,19 +31,30 @@ export function attemptKey(...parts: string[]): string {
 }
 
 async function callerIp(): Promise<string | null> {
-  const h = await headers();
-  return h.get('x-forwarded-for')?.split(',')[0]?.trim() || null;
+  return clientIp(await headers());
 }
 
 export async function isLockedOut(key: string): Promise<boolean> {
   const admin = createAdminClient('auth.login_attempts');
   const since = new Date(Date.now() - WINDOW_MINUTES * 60_000).toISOString();
-  const { count } = await admin
-    .from('login_attempts')
-    .select('id', { count: 'exact', head: true })
-    .eq('attempt_key', key)
-    .gt('created_at', since);
-  return (count ?? 0) >= MAX_FAILURES;
+  const failures = () => admin.from('login_attempts').select('id', { count: 'exact', head: true }).gt('created_at', since);
+  const ip = await callerIp();
+  const [byKey, byIp] = await Promise.all([failures().eq('attempt_key', key), ip ? failures().eq('ip_address', ip) : { count: 0 }]);
+  return (byKey.count ?? 0) >= MAX_FAILURES || (byIp.count ?? 0) >= MAX_FAILURES_PER_IP;
+}
+
+/**
+ * « Mot de passe oublié » : quelques demandes par heure et par adresse e-mail,
+ * pour qu'on ne puisse pas inonder la boîte de quelqu'un. Compte la demande.
+ */
+export async function allowPasswordReset(email: string): Promise<boolean> {
+  const admin = createAdminClient('auth.login_attempts');
+  const key = attemptKey('reset', email);
+  const since = new Date(Date.now() - 3600_000).toISOString();
+  const { count } = await admin.from('login_attempts').select('id', { count: 'exact', head: true }).eq('attempt_key', key).gt('created_at', since);
+  if ((count ?? 0) >= serverEnv().RATE_LIMIT_PASSWORD_RESET_PER_HOUR) return false;
+  await admin.from('login_attempts').insert({ attempt_key: key, ip_address: await callerIp() });
+  return true;
 }
 
 export async function recordFailure(key: string): Promise<void> {

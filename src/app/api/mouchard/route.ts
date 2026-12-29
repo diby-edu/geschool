@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { clientIp } from '@/lib/client-ip';
 import { recordEvent, type JournalKind } from '@/services/test-journal';
 
 /**
@@ -9,7 +10,26 @@ import { recordEvent, type JournalKind } from '@/services/test-journal';
  */
 const KINDS = new Set<JournalKind>(['client_error', 'page_error', 'slow', 'report']);
 
+// Route ouverte sans connexion : petite taille et 30 envois par minute et par adresse.
+const MAX_BODY = 16_000;
+const PER_MINUTE = 30;
+let windowStart = 0;
+const hits = new Map<string, number>();
+
+function tooMany(ip: string): boolean {
+  const now = Date.now();
+  if (now - windowStart > 60_000) {
+    windowStart = now;
+    hits.clear();
+  }
+  const n = (hits.get(ip) ?? 0) + 1;
+  hits.set(ip, n);
+  return n > PER_MINUTE;
+}
+
 export async function POST(request: Request) {
+  if (tooMany(clientIp(request.headers) ?? 'inconnue')) return new NextResponse(null, { status: 429 });
+  if (Number(request.headers.get('content-length') ?? Infinity) > MAX_BODY) return new NextResponse(null, { status: 413 });
   let body: { kind?: string; message?: string; path?: string; detail?: Record<string, unknown> };
   try {
     body = (await request.json()) as typeof body;

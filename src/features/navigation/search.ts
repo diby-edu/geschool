@@ -1,3 +1,4 @@
+import { searchTerm } from '@/lib/query/list';
 import 'server-only';
 
 import { createClient } from '@/lib/supabase/server';
@@ -23,7 +24,7 @@ function pattern(q: string): string {
 const fullName = (last: string, first: string) => `${last.toUpperCase()} ${first}`;
 
 export async function search(ctx: TenantContext, q: string): Promise<SearchResults> {
-  const term = q.trim();
+  const term = searchTerm(q);
   if (term.length < 2) return { students: null, teachers: null, staff: null };
   const supabase = await createClient();
   const school = ctx.school.id;

@@ -113,7 +113,8 @@ export async function bulkSendAction(slug: string, _p: FormState, fd: FormData):
  * dans l'immense majorité des cas — et une estimation basse vaut mieux qu'une
  * promesse fausse dans l'autre sens.
  */
-export async function estimateBulkCost(
+// Pas exportée : ce fichier est « use server », tout export y est appelable par n'importe qui.
+async function estimateBulkCost(
   count: number,
 ): Promise<{ estimate: number; confirmAbove: number; pricePerSms: number }> {
   const { pricePerSms } = await readSenderForSchool();

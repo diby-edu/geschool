@@ -3,7 +3,7 @@
  * Créer un compte Super Admin depuis la ligne de commande, SANS être connecté.
  *
  *   pnpm admin:create <email> <prénom> <nom>
- *   ex. pnpm admin:create kono@numerik360.com Arnaud KONO
+ *   ex. pnpm admin:create prenom.nom@exemple.test Prenom NOM
  *
  * Même chose que la page « Administrateurs → Créer un compte Super Admin »,
  * pour le cas où plus aucun Super Admin ne peut se connecter (mot de passe
@@ -33,7 +33,7 @@ const lastName = rest.join(' ').trim();
 const email = (emailArg ?? '').trim().toLowerCase();
 if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !firstName || !lastName) {
   console.error('Utilisation : pnpm admin:create <email> <prénom> <nom>');
-  console.error('Exemple     : pnpm admin:create kono@numerik360.com Arnaud KONO');
+  console.error('Exemple     : pnpm admin:create prenom.nom@exemple.test Prenom NOM');
   process.exit(1);
 }
 

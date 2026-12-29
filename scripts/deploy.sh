@@ -46,6 +46,17 @@ say() { printf '\n==> %s\n' "$1"; }
 [[ -d "$ART" ]] || { echo "Artefact absent : $ART — lancer 'pnpm build'." >&2; exit 1; }
 [[ -f "$ART/worker.js" ]] || { echo "worker.js absent — 'pnpm build' doit lancer build:worker." >&2; exit 1; }
 
+# L'adresse publique est figée à la compilation : elle doit être celle du serveur.
+# Constaté le 29/12/2026 : compilée avec une ancienne adresse, la version en ligne
+# envoyait des liens de connexion (SMS) et des retours de paiement vers un site mort.
+SITE_URL="$(ssh "$VPS_HOST" "sed -n 's/^NEXT_PUBLIC_APP_URL=//p' '$APP_DIR/shared/.env.local'" | tail -1 | tr -d "\"'\r")"
+[[ -n "$SITE_URL" ]] || { echo "NEXT_PUBLIC_APP_URL absent de shared/.env.local sur le serveur." >&2; exit 1; }
+if ! grep -rqF -- "$SITE_URL" "$ART/.next/server"; then
+  echo "Compilation faite avec une autre adresse que $SITE_URL. Relancer :" >&2
+  echo "  NEXT_PUBLIC_APP_URL=$SITE_URL pnpm build" >&2
+  exit 1
+fi
+
 say "Assemblage des assets dans l'artefact"
 mkdir -p "$ART/.next"
 rm -rf "$ART/.next/static"; cp -r .next/static "$ART/.next/static"
@@ -143,6 +154,7 @@ else
   if [[ -n "\$PREVIOUS" ]]; then
     ln -sfn "\$PREVIOUS" "\$APP_DIR/current"
     pm2 reload geschool --update-env
+    pm2 reload geschool-worker --update-env
     echo "Revenu sur \$PREVIOUS" >&2
   fi
   exit 1
