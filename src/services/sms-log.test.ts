@@ -142,6 +142,16 @@ describe('aucun quota configuré', () => {
   });
 });
 
+describe('mot de passe dans le texte', () => {
+  it('part en entier, mais reste masqué dans le journal', async () => {
+    const r = await sendAndLog({ ...base, kind: 'CREDENTIALS', body: 'Mot de passe temporaire : ABCD2345', secret: 'ABCD2345' });
+    expect(r.ok).toBe(true);
+    expect(envoyes[0]!.body).toContain('ABCD2345');
+    expect(JSON.stringify(lignes)).not.toContain('ABCD2345');
+    expect(JSON.stringify(lignes)).toContain('********');
+  });
+});
+
 describe('quota illisible', () => {
   it('échoue OUVERT : une panne de base ne prive pas une famille de son alerte', async () => {
     quotaErreur = { message: 'connexion perdue' };

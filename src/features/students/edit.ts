@@ -8,6 +8,7 @@ import { normalizePhone } from '@/lib/auth/identifier';
 import { ConflictError, NotFoundError, ValidationError } from '@/lib/errors';
 import { attachGuardian } from '@/services/enrollment';
 import { assertGuardianPhoneFree, moveGuardianLogin } from '@/services/guardian-access';
+import { assertCanMoveGuardianLogin } from '@/services/person-guard';
 import type { GuardianEditInput, StudentIdentityInput } from './edit-schemas';
 
 /**
@@ -98,6 +99,8 @@ export async function updateGuardian(ctx: TenantContext, studentId: string, guar
 
   // Le téléphone est l'identifiant de connexion du parent : il doit rester unique dans l'école.
   if (phoneChanged) await assertGuardianPhoneFree(ctx, { id: g.id, userId: g.user_id }, phone);
+  // Avant toute écriture : s'il travaille aussi dans l'école, son numéro ouvre un accès du personnel.
+  if (phoneChanged && g.user_id) await assertCanMoveGuardianLogin(ctx, g.user_id);
 
   const { data: updated, error } = await supabase
     .from('guardians')

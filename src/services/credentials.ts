@@ -9,7 +9,7 @@ import type { TenantContext } from '@/lib/tenant/context';
 import { NotFoundError, ValidationError } from '@/lib/errors';
 import { requireWritable } from '@/lib/permissions';
 import { audit } from '@/lib/audit';
-import { assertCanManagePerson, assertCanResetAccess } from './person-guard';
+import { assertCanManagePerson, assertCanResetAccess, assertPasswordOwnedBySchool } from './person-guard';
 
 /**
  * Traitement d'un envoi d'identifiants (ADR-006). Le mot de passe temporaire
@@ -19,9 +19,23 @@ import { assertCanManagePerson, assertCanResetAccess } from './person-guard';
  *   generer le secret -> definir le mot de passe (Admin API) -> rendre le SMS
  *   -> envoyer -> marquer SENT -> access_event. Le secret sort ensuite de la
  *   portee.
+ *
+ * La ligne d'envoi ne fait PAS foi : ni la personne (elle doit etre membre de
+ * l'ecole et geree par elle, person-guard), ni le numero (celui de son acces,
+ * jamais celui de la ligne). Sans cela, une ligne fabriquee enverrait le mot de
+ * passe d'autrui au numero de son choix (audit du 2026-12-25).
  */
 export async function processDelivery(ctx: TenantContext, deliveryId: string): Promise<void> {
   const admin = createAdminClient('auth.update_password');
+
+  const { data: planned } = await admin
+    .from('credential_deliveries')
+    .select('user_id')
+    .eq('id', deliveryId)
+    .eq('school_id', ctx.school.id)
+    .maybeSingle();
+  if (!planned) return;
+  await assertCanResetAccess(ctx, planned.user_id);
 
   // Verrouiller l'envoi : PENDING/FAILED -> PROCESSING
   const { data: delivery } = await admin
@@ -30,7 +44,8 @@ export async function processDelivery(ctx: TenantContext, deliveryId: string): P
     .eq('id', deliveryId)
     .eq('school_id', ctx.school.id)
     .in('status', ['PENDING', 'FAILED'])
-    .select('id, user_id, recipient, reason, channel, attempts')
+    .eq('user_id', planned.user_id)
+    .select('id, user_id, reason, channel, attempts')
     .maybeSingle();
 
   if (!delivery) return; // deja traite, ou introuvable — idempotent
@@ -42,6 +57,10 @@ export async function processDelivery(ctx: TenantContext, deliveryId: string): P
     .eq('school_id', ctx.school.id)
     .eq('user_id', delivery.user_id)
     .maybeSingle();
+  if (!access) {
+    await markFailed(admin, deliveryId, 'NO_ACCESS', "Cette personne n'a pas d'accès dans l'établissement.", true);
+    return;
+  }
 
   const tempPassword = generateTempPassword();
 
@@ -69,14 +88,15 @@ export async function processDelivery(ctx: TenantContext, deliveryId: string): P
     .eq('account_status', 'CREATED');
 
   // 2. Rendre et envoyer le SMS
-  const body = renderSms(ctx, access?.login_identifier ?? delivery.recipient, tempPassword);
+  const body = renderSms(ctx, access.login_identifier, tempPassword);
   // Le nom d'expediteur de l'etablissement, ou celui prete par la plateforme
   // tant que le sien n'est pas valide. Le journal retient lequel a servi.
   const expediteur = await readSender(ctx);
   const result = await sendAndLog({
     schoolId: ctx.school.id,
-    to: delivery.recipient,
+    to: access.login_identifier,
     body,
+    secret: tempPassword,
     sender: expediteur.effective,
     kind: 'CREDENTIALS',
     createdBy: ctx.user.id,
@@ -94,6 +114,7 @@ export async function processDelivery(ctx: TenantContext, deliveryId: string): P
     .from('credential_deliveries')
     .update({
       status: 'SENT',
+      recipient: access.login_identifier,
       provider: getSmsProvider().name,
       provider_message_id: result.id,
       sent_at: new Date().toISOString(),
@@ -240,6 +261,7 @@ export async function revealTemporaryPassword(ctx: TenantContext, userId: string
     throw new ValidationError("Vous ne pouvez pas afficher un mot de passe temporaire pour votre propre accès.");
   }
   await assertCanManagePerson(ctx, userId);
+  await assertPasswordOwnedBySchool(ctx, userId);
 
   const admin = createAdminClient('auth.update_password');
   const { data: access } = await admin

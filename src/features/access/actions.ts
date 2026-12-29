@@ -10,15 +10,26 @@ import { suspendAccess, reactivateAccess } from '@/services/access-status';
 import { unlockAccount } from '@/services/account-unlock';
 import { changeLoginIdentifier, signOutEverywhere } from '@/services/account-login';
 import { audit } from '@/lib/audit';
-import { ValidationError } from '@/lib/errors';
+import { AuthorizationError, NotFoundError, ValidationError } from '@/lib/errors';
 import { readSenderForSchool, readConfirmThreshold } from '@/features/sms/platform';
+
+/**
+ * Où revenir après l'action : la page d'où elle part (champ « back », par ex.
+ * la liste du Personnel), sinon Gestion des accès. Seulement une page de cette
+ * école : jamais une adresse venue d'ailleurs.
+ */
+function backTo(fd: FormData, slug: string, flag: string): string {
+  const b = String(fd.get('back') ?? '');
+  const base = b.startsWith(`/e/${slug}/`) && !b.includes('//') ? b : `/e/${slug}/access`;
+  return `${base}${base.includes('?') ? '&' : '?'}${flag}=1`;
+}
 
 /**
  * Envoie l'identifiant en attente d'un compte. Traitement synchrone : sur le
  * VPS a un vCPU (ADR-014), un envoi unitaire est immediat ; l'envoi groupe
  * borne le nombre traite par requete. Le secret est genere a l'envoi (ADR-006).
  */
-export async function sendAction(slug: string, userId: string, _p: FormState, _fd: FormData): Promise<FormState> {
+export async function sendAction(slug: string, userId: string, _p: FormState, fd: FormData): Promise<FormState> {
   return runFormAction(async () => {
     const ctx = await getTenantContext(slug);
     requireWritable(ctx, 'access_accounts.send');
@@ -33,17 +44,17 @@ export async function sendAction(slug: string, userId: string, _p: FormState, _f
       .limit(1)
       .maybeSingle();
     if (delivery) await processDelivery(ctx, delivery.id);
-    redirect(`/e/${slug}/access?sent=1`);
+    redirect(backTo(fd, slug, 'sent'));
   });
 }
 
-export async function resetAction(slug: string, userId: string, _p: FormState, _fd: FormData): Promise<FormState> {
+export async function resetAction(slug: string, userId: string, _p: FormState, fd: FormData): Promise<FormState> {
   return runFormAction(async () => {
     const ctx = await getTenantContext(slug);
     requireWritable(ctx, 'access_accounts.reset');
     await resetAndSend(ctx, userId);
     await audit(ctx, { action: 'access.reset', module: 'access', entityType: 'user', entityId: userId });
-    redirect(`/e/${slug}/access?reset=1`);
+    redirect(backTo(fd, slug, 'reset'));
   });
 }
 
@@ -79,11 +90,18 @@ export async function bulkSendAction(slug: string, _p: FormState, fd: FormData):
       );
     }
 
+    // Une personne que l'auteur ne peut pas gérer est passée, sans bloquer les autres.
+    let traites = 0;
     for (const d of pending ?? []) {
-      await processDelivery(ctx, d.id);
+      try {
+        await processDelivery(ctx, d.id);
+        traites++;
+      } catch (error) {
+        if (!(error instanceof AuthorizationError || error instanceof NotFoundError)) throw error;
+      }
     }
-    await audit(ctx, { action: 'access.bulk_send', module: 'access', after: { count: nombre, estimate } });
-    redirect(`/e/${slug}/access?bulk=${nombre}`);
+    await audit(ctx, { action: 'access.bulk_send', module: 'access', after: { count: traites, refused: nombre - traites, estimate } });
+    redirect(`/e/${slug}/access?bulk=${traites}`);
   });
 }
 
@@ -120,13 +138,13 @@ export async function reactivateAction(slug: string, userId: string, _p: FormSta
 }
 
 /** Renvoie les identifiants d'un acces pas encore active (nouveau mot de passe temporaire). */
-export async function resendAction(slug: string, userId: string, _p: FormState, _fd: FormData): Promise<FormState> {
+export async function resendAction(slug: string, userId: string, _p: FormState, fd: FormData): Promise<FormState> {
   return runFormAction(async () => {
     const ctx = await getTenantContext(slug);
     requireWritable(ctx, 'access_accounts.resend');
     await resendCredentials(ctx, userId);
     await audit(ctx, { action: 'access.resend', module: 'access', entityType: 'user', entityId: userId });
-    redirect(`/e/${slug}/access?resent=1`);
+    redirect(backTo(fd, slug, 'resent'));
   });
 }
 
@@ -144,7 +162,7 @@ export async function changeLoginAction(slug: string, userId: string, _p: FormSt
   return runFormAction(async () => {
     const ctx = await getTenantContext(slug);
     await changeLoginIdentifier(ctx, userId, String(fd.get('identifier') ?? ''));
-    redirect(`/e/${slug}/access?login_changed=1`);
+    redirect(backTo(fd, slug, 'login_changed'));
   });
 }
 

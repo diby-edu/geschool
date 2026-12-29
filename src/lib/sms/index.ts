@@ -26,7 +26,9 @@ export interface SmsProvider {
 class ConsoleProvider implements SmsProvider {
   readonly name = 'console';
   async send(msg: SmsMessage): Promise<SmsResult> {
-    console.warn(`[sms:console] -> ${msg.to}\n${msg.body}\n(ref ${msg.reference})`);
+    // En ligne, jamais le texte : il peut contenir un mot de passe temporaire.
+    const body = process.env.NODE_ENV === 'production' ? '(texte masqué)' : msg.body;
+    console.warn(`[sms:console] -> ${msg.to}\n${body}\n(ref ${msg.reference})`);
     return { ok: true, provider: this.name, providerMessageId: `console-${msg.reference}` };
   }
 }

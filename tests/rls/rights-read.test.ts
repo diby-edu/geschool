@@ -60,6 +60,23 @@ async function updatedAs(userId: string, sql: string, params: unknown[]): Promis
   return asUser(db, userId, async (tx) => (await tx.query(sql, params)).rowCount ?? 0);
 }
 
+/** Code d'erreur Postgres du refus, ou « permis ». */
+async function refusedAs(userId: string, sql: string, params: unknown[]): Promise<string | undefined> {
+  return asUser(db, userId, async (tx) => tx.query(sql, params).then(() => 'permis', (e: { code?: string }) => e.code));
+}
+
+describe('Accès écrits par le serveur seul (migration 0175)', () => {
+  // Audit du 2026-12-25 : un envoi ou une appartenance fabriqués donnaient le
+  // compte d'autrui. Même le fondateur n'écrit plus ces tables avec sa session.
+  it.each([
+    ['un envoi d’identifiants', "insert into credential_deliveries (school_id, user_id, reason, channel, recipient, status, idempotency_key) values ($1, $2, 'RESET', 'SMS', '+2250700000000', 'PENDING', 'rlstest-0175')"],
+    ['un accès', "insert into account_access (school_id, user_id, subject_kind, login_kind, login_identifier) values ($1, $2, 'STAFF', 'PHONE', '+2250700000000')"],
+    ['une appartenance', "insert into school_memberships (school_id, user_id, status) values ($1, $2, 'ACTIVE')"],
+  ])('le fondateur ne fabrique pas %s pour une personne d’une autre école', async (_n, sql) => {
+    expect(await refusedAs(f.a.adminUserId, sql, [f.a.schoolId, f.b.adminUserId])).toBe('42501');
+  });
+});
+
 describe('Sa propre fiche (migration 0138)', () => {
   // Le 2026-10-25 : un enseignant pouvait écrire son propre taux horaire et son
   // contrat, donc gonfler sa paie ; un parent, son téléphone et son statut.
@@ -85,13 +102,13 @@ describe('Son propre accès et son propre compte (migration 0139)', () => {
   // Le 2026-10-25 : tout utilisateur pouvait se réactiver, changer son
   // identifiant de connexion ou le statut de son compte, avec sa seule session.
   it('un parent ne réactive pas son propre accès', async () => {
-    expect(await updatedAs(f.a.parentUserId, "update account_access set account_status = 'ACTIVE' where user_id = $1", [f.a.parentUserId])).toBe(0);
+    expect(await refusedAs(f.a.parentUserId, "update account_access set account_status = 'ACTIVE' where user_id = $1", [f.a.parentUserId])).toBe('42501');
   });
 
   it('un enseignant ne change pas son identifiant de connexion', async () => {
     expect(
-      await updatedAs(f.a.teacherUserId, "update account_access set login_identifier = 'autre@test.local' where user_id = $1", [f.a.teacherUserId]),
-    ).toBe(0);
+      await refusedAs(f.a.teacherUserId, "update account_access set login_identifier = 'autre@test.local' where user_id = $1", [f.a.teacherUserId]),
+    ).toBe('42501');
   });
 
   it('un utilisateur ne change pas le statut de son compte', async () => {

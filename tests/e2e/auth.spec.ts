@@ -12,7 +12,8 @@ import { test, expect } from '@playwright/test';
  * disponible ; ils sont surtout un filet de non-regression pour le poste de dev.
  */
 
-const PASSWORD = process.env.DEMO_PASSWORD ?? 'Demo-Passe-2026';
+const PASSWORD = process.env.DEMO_PASSWORD ?? '';
+test.skip(!PASSWORD, 'DEMO_PASSWORD requis');
 
 test('un non-authentifie est renvoye vers la connexion', async ({ page }) => {
   await page.goto('/');

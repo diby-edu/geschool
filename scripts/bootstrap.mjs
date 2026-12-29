@@ -14,7 +14,7 @@
  *
  * Emails et mot de passe pilotes par l'environnement :
  *   PLATFORM_ADMIN_EMAILS   (le premier sert de Super Admin)
- *   DEMO_PASSWORD           (defaut : Demo-Passe-2026)
+ *   DEMO_PASSWORD           (obligatoire, voir demo-guard.mjs)
  *
  * A NE PAS lancer sur une base de production : ces comptes ont des mots de
  * passe connus. Reserve au developpement et a la recette.
@@ -25,6 +25,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
+import { requireDemoPassword } from './demo-guard.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 for (const f of ['.env.local', '.env']) {
@@ -34,7 +35,7 @@ for (const f of ['.env.local', '.env']) {
 
 const URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
-const PASSWORD = process.env.DEMO_PASSWORD ?? 'Demo-Passe-2026';
+const PASSWORD = requireDemoPassword();
 const PLATFORM_EMAIL =
   (process.env.PLATFORM_ADMIN_EMAILS ?? '').split(',').map((s) => s.trim()).filter(Boolean)[0] ??
   'superadmin@geschool.local';
@@ -58,10 +59,7 @@ async function getOrCreateUser({ email, meta = {}, mustChange = false }) {
   }
   const existing = cachedUsers.find((u) => u.email?.toLowerCase() === email.toLowerCase());
   if (existing) {
-    await db.auth.admin.updateUserById(existing.id, {
-      password: PASSWORD,
-      app_metadata: { ...existing.app_metadata, must_change_password: mustChange },
-    });
+    // Compte existant : on ne touche jamais à son mot de passe.
     return existing.id;
   }
   const { data, error } = await db.auth.admin.createUser({

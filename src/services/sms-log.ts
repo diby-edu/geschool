@@ -27,6 +27,8 @@ export type SendSmsInput = {
   schoolId: string | null;
   to: string;
   body: string;
+  /** Mot de passe contenu dans le texte : envoyé, mais masqué dans le journal. */
+  secret?: string;
   sender: string;
   /** À quoi sert ce message : identifiants, code de connexion, essai… */
   kind?: string;
@@ -61,6 +63,11 @@ export type SendSmsOutcome = {
  */
 const HORS_QUOTA = new Set(['CREDENTIALS']);
 
+/** Le texte tel qu'on le garde : sans le mot de passe (ADR-006). */
+export function journalText(texte: string, secret?: string): string {
+  return secret ? texte.split(secret).join('********') : texte;
+}
+
 export async function sendAndLog(input: SendSmsInput): Promise<SendSmsOutcome> {
   const texte = input.clean === false ? input.body : toGsm(input.body);
   const compte = countSms(texte);
@@ -88,7 +95,7 @@ export async function sendAndLog(input: SendSmsInput): Promise<SendSmsOutcome> {
         .insert({
           school_id: input.schoolId,
           to_e164: input.to,
-          body: texte,
+          body: journalText(texte, input.secret),
           sender: input.sender,
           provider: provider.name,
           status: 'FAILED' as const,
@@ -120,7 +127,7 @@ export async function sendAndLog(input: SendSmsInput): Promise<SendSmsOutcome> {
   const ligne = {
     school_id: input.schoolId,
     to_e164: input.to,
-    body: texte,
+    body: journalText(texte, input.secret),
     sender: input.sender,
     provider: provider.name,
     provider_message_id: resultat.ok ? resultat.providerMessageId : null,

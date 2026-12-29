@@ -26,6 +26,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createClient } from '@supabase/supabase-js';
 import pg from 'pg';
+import { requireDemoPassword } from './demo-guard.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 for (const f of ['.env.local', '.env']) {
@@ -39,7 +40,7 @@ if ((process.env.NODE_ENV ?? 'development') === 'production') {
 
 const SLUG = 'gs-cocotiers';
 const DOMAIN = 'cocotiers.geschool.local';
-const PASSWORD = process.env.DEMO_PASSWORD ?? 'Demo-Passe-2026';
+const PASSWORD = requireDemoPassword();
 const owner = process.argv.find((a) => a.startsWith('--owner='))?.slice('--owner='.length) ?? null;
 
 const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });

@@ -81,6 +81,40 @@ export async function loadPersonRoles(
 }
 
 /**
+ * Un compte de la plateforme (Super Admin) ne se gère jamais depuis une école,
+ * même s'il y a aussi une fonction : qui change son mot de passe ou son e-mail
+ * de connexion prend toute la plateforme.
+ */
+async function assertNotPlatformAccount(admin: Admin, userId: string): Promise<void> {
+  const { data, error } = await admin.from('platform_admins').select('user_id').eq('user_id', userId).maybeSingle();
+  if (error) throw error;
+  if (data) throw new AuthorizationError('Ce compte appartient à la plateforme : il ne se gère pas depuis un établissement.');
+}
+
+/**
+ * Peut-on, depuis cette école, changer le MOT DE PASSE de cette personne ? Le mot
+ * de passe vaut pour toutes ses écoles : une école ne peut pas le changer quand la
+ * personne est aussi membre d'une autre. Seule la plateforme le peut.
+ */
+export async function assertPasswordOwnedBySchool(ctx: TenantContext, userId: string): Promise<void> {
+  if (ctx.isPlatformAdmin || userId === ctx.user.id) return;
+  const admin = createAdminClient('access.person_guard');
+  await assertNotPlatformAccount(admin, userId);
+  const { data, error } = await admin
+    .from('school_memberships')
+    .select('id')
+    .eq('user_id', userId)
+    .neq('school_id', ctx.school.id)
+    .limit(1);
+  if (error) throw error;
+  if ((data ?? []).length > 0) {
+    throw new AuthorizationError(
+      'Cette personne est aussi dans un autre établissement : seule la plateforme peut changer son mot de passe. Elle peut aussi utiliser « Mot de passe oublié ».',
+    );
+  }
+}
+
+/**
  * L'auteur peut-il gérer cette personne (afficher son mot de passe, suspendre son
  * accès, modifier ses fonctions) ? Lui-même : toujours (les actions qui ne doivent
  * pas viser soi-même le vérifient à part). Super Admin : toujours.
@@ -90,6 +124,7 @@ export async function assertCanManagePerson(ctx: TenantContext, userId: string):
   const target = await loadPersonRoles(ctx.school.id, userId);
   if (!target) throw new NotFoundError('Personne introuvable dans cet établissement.');
   if (userId === ctx.user.id) return { roleCodes: target.roleCodes };
+  await assertNotPlatformAccount(createAdminClient('access.person_guard'), userId);
 
   if (target.roleCodes.includes('SCHOOL_ADMIN')) {
     throw new AuthorizationError('Le fondateur ne peut être géré que par lui-même.');
@@ -117,6 +152,19 @@ export async function assertCanResetAccess(ctx: TenantContext, userId: string): 
   if (target.roleCodes.includes('SCHOOL_ADMIN')) {
     throw new AuthorizationError('Le fondateur ne peut être géré que par lui-même.');
   }
+  await assertPasswordOwnedBySchool(ctx, userId);
+}
+
+/**
+ * Déplacer l'identifiant de connexion d'un responsable légal en corrigeant sa
+ * fiche. Un simple parent : oui. Mais s'il travaille aussi dans l'école, son
+ * numéro ouvre son accès professionnel : la règle d'inclusion des droits s'applique.
+ */
+export async function assertCanMoveGuardianLogin(ctx: TenantContext, userId: string): Promise<void> {
+  if (ctx.isPlatformAdmin) return;
+  const target = await loadPersonRoles(ctx.school.id, userId);
+  if (target && target.roleCodes.length > 0 && target.roleCodes.every((c) => c === 'PARENT')) return;
+  await assertCanManagePerson(ctx, userId);
 }
 
 /** L'auteur peut-il attribuer ces fonctions ? Chacune ne doit contenir que des droits qu'il possède. */

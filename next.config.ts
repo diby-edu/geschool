@@ -89,8 +89,11 @@ const nextConfig: NextConfig = {
   },
 
   images: {
-    // Les photos d'eleves et logos viennent de Supabase Storage
-    remotePatterns: [{ protocol: 'https', hostname: '*.supabase.co' }],
+    // Optimiseur d'images coupé : /_next/image répond 404. L'application n'utilise
+    // pas next/image, et cette adresse publique traitait des images venues de
+    // n'importe quel projet *.supabase.co (GHSA-2464-fhr4-w9xw, GHSA-cjq9-62q9-8jv4).
+    // Pour le rouvrir un jour, n'autoriser que l'hôte exact de notre projet.
+    unoptimized: true,
   },
 
   async headers() {

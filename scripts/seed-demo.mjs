@@ -23,6 +23,7 @@ import { existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createClient } from '@supabase/supabase-js';
+import { requireDemoPassword } from './demo-guard.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 for (const f of ['.env.local', '.env']) {
@@ -32,7 +33,7 @@ for (const f of ['.env.local', '.env']) {
 
 const URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
-const PASSWORD = process.env.DEMO_PASSWORD ?? 'Demo-Passe-2026';
+const PASSWORD = requireDemoPassword();
 if (!URL || !KEY) {
   console.error('NEXT_PUBLIC_SUPABASE_URL et SUPABASE_SERVICE_ROLE_KEY requis.');
   process.exit(1);
@@ -110,7 +111,7 @@ async function getOrCreateUser({ email, meta = {}, mustChange = false }) {
   }
   const existing = userCache.find((u) => u.email?.toLowerCase() === email.toLowerCase());
   if (existing) {
-    await db.auth.admin.updateUserById(existing.id, { password: PASSWORD, app_metadata: { ...existing.app_metadata, must_change_password: mustChange } });
+    // Compte existant : on ne touche jamais à son mot de passe.
     return existing.id;
   }
   const { data, error } = await db.auth.admin.createUser({
