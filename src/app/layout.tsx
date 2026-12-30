@@ -13,6 +13,8 @@ import { ChunkErrorReload } from '@/components/pwa/ChunkErrorReload';
 import './globals.css';
 
 export const metadata: Metadata = {
+  metadataBase: new URL(publicEnv.NEXT_PUBLIC_APP_URL),
+  openGraph: { type: 'website', locale: 'fr_CI', siteName: publicEnv.NEXT_PUBLIC_PLATFORM_NAME, images: ['/icons/512'] },
   title: {
     default: publicEnv.NEXT_PUBLIC_PLATFORM_NAME,
     template: `%s · ${publicEnv.NEXT_PUBLIC_PLATFORM_NAME}`,

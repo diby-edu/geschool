@@ -1,3 +1,4 @@
+import { cloneElement, isValidElement } from 'react';
 import { Label } from '@/components/ui/input';
 
 /**
@@ -21,18 +22,23 @@ export function Field({
   children: React.ReactNode;
 }) {
   const errorId = errors && errors.length > 0 ? `${htmlFor}-error` : undefined;
+  // Relie l'erreur au champ lui-même : un lecteur d'écran l'annonce en y entrant.
+  const field =
+    errorId && isValidElement<{ id?: string }>(children) && children.props.id === htmlFor
+      ? cloneElement(children as React.ReactElement<React.AriaAttributes>, { 'aria-invalid': true, 'aria-describedby': errorId })
+      : children;
   return (
     <div>
       <Label htmlFor={htmlFor}>
         {label}
         {required ? <span className="text-[color:var(--color-danger)]"> *</span> : null}
       </Label>
-      {children}
+      {field}
       {hint && !errorId ? (
         <p className="mt-1 text-xs text-[color:var(--muted-foreground)]">{hint}</p>
       ) : null}
       {errorId ? (
-        <p id={errorId} className="mt-1 text-xs text-[color:var(--color-danger)]">
+        <p id={errorId} role="alert" className="mt-1 text-xs text-[color:var(--color-danger)]">
           {errors!.join(' ')}
         </p>
       ) : null}

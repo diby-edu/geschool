@@ -2,6 +2,7 @@ import 'server-only';
 
 import tls from 'node:tls';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { domainDaysLeft } from '@/lib/domain-expiry';
 import { publicEnv, serverEnv } from '@/lib/env';
 import { normalizePhone } from '@/lib/auth/identifier';
 import { clean as normalizePlatformSms } from '@/features/sms/platform';
@@ -124,7 +125,7 @@ export function certDaysLeft(url = publicEnv.NEXT_PUBLIC_APP_URL): Promise<numbe
 async function gather(now: Date): Promise<AlertInput> {
   const db = admin();
   const hourAgo = new Date(now.getTime() - 3_600_000).toISOString();
-  const [{ data: snaps }, { data: backups }, { data: queue }, { data: errs }, { count: fails }, { data: limit }, credit, cert] = await Promise.all([
+  const [{ data: snaps }, { data: backups }, { data: queue }, { data: errs }, { count: fails }, { data: limit }, credit, cert, domain] = await Promise.all([
     db.from('platform_metrics' as never).select('taken_at, data').order('taken_at', { ascending: false }).limit(2),
     db.from('platform_backups' as never).select('started_at, status').in('status', ['OK', 'FAILED']).order('started_at', { ascending: false }).limit(10),
     db.rpc('platform_job_queue' as never),
@@ -133,6 +134,7 @@ async function gather(now: Date): Promise<AlertInput> {
     db.from('platform_settings').select('settings').eq('namespace', 'platform').maybeSingle(),
     smsBalance(),
     certDaysLeft(),
+    domainDaysLeft(publicEnv.NEXT_PUBLIC_APP_URL),
   ]);
 
   const list = (snaps ?? []) as unknown as { taken_at: string; data: MetricSnapshot }[];
@@ -157,6 +159,7 @@ async function gather(now: Date): Promise<AlertInput> {
     lastBackupFailed: bk[0]?.status === 'FAILED',
     smsCredit: credit,
     certDaysLeft: cert,
+    domainDaysLeft: domain,
     errorsLastHour: ((errs ?? []) as unknown as { occurrences: number }[]).reduce((n, e) => n + e.occurrences, 0),
     loginFailsLastHour: fails ?? null,
   };
@@ -245,7 +248,7 @@ export async function watchWorker(now = new Date()): Promise<void> {
   const conditions = evaluateAlerts(
     {
       now, site: null, lastSnapshotMinutes: minutes, memPct: null, diskPct: null, dbPct: null, failedTasks: [],
-      hoursSinceBackup: 0, lastBackupFailed: false, smsCredit: null, certDaysLeft: null, errorsLastHour: null, loginFailsLastHour: null,
+      hoursSinceBackup: 0, lastBackupFailed: false, smsCredit: null, certDaysLeft: null, domainDaysLeft: null, errorsLastHour: null, loginFailsLastHour: null,
     },
     s,
   ).filter((c) => c.key === 'worker');

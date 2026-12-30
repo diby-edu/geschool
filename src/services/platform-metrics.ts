@@ -1,7 +1,7 @@
 import 'server-only';
 
 import os from 'node:os';
-import { statfs, readFile } from 'node:fs/promises';
+import { statfs, readFile, stat } from 'node:fs/promises';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { createAdminClient } from '@/lib/supabase/admin';
@@ -78,9 +78,24 @@ async function memAvailable(): Promise<number> {
   return os.freemem();
 }
 
+/**
+ * Sous le compte dédié (scripts/serveur-compte-dedie.sh), PM2 appartient à root :
+ * l'interroger en démarrerait un second, vide. Root dépose donc l'essentiel dans
+ * un fichier toutes les 5 min ; trop vieux, il ne prouve plus rien.
+ */
+const PM2_FILE = '/var/www/geschool/run/pm2.json';
+async function pm2List(): Promise<string> {
+  if (process.platform === 'linux' && process.getuid?.() !== 0) {
+    const { mtimeMs } = await stat(PM2_FILE);
+    if (Date.now() - mtimeMs > 15 * 60_000) throw new Error('état des programmes trop ancien');
+    return readFile(PM2_FILE, 'utf8');
+  }
+  return (await run('pm2', ['jlist'], { timeout: 10_000, maxBuffer: 8 * 1024 * 1024, windowsHide: true })).stdout;
+}
+
 async function pm2Processes(): Promise<ProcessInfo[] | null> {
   try {
-    const { stdout } = await run('pm2', ['jlist'], { timeout: 10_000, maxBuffer: 8 * 1024 * 1024, windowsHide: true });
+    const stdout = await pm2List();
     const list = JSON.parse(stdout) as {
       name: string;
       monit?: { memory?: number };

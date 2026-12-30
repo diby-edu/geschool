@@ -17,12 +17,14 @@ let quota = { included: 0, granted: 0, used: 0 };
 let quotaErreur: { message: string } | null = null;
 /** Réserve de SMS achetés (0157) : nombre de SMS qu'elle peut encore donner. */
 let reserve = 0;
+let refus = false;
 
 vi.mock('@/lib/sms', () => ({
   getSmsProvider: () => ({
     name: 'faux',
     send: async (msg: { to: string; body: string }) => {
       envoyes.push(msg);
+      if (refus) return { ok: false, provider: 'faux', errorCode: 'X', errorMessage: 'refusé', permanent: false };
       return { ok: true, provider: 'faux', providerMessageId: 'id-faux' };
     },
   }),
@@ -31,6 +33,10 @@ vi.mock('@/lib/sms', () => ({
 vi.mock('@/lib/supabase/admin', () => ({
   createAdminClient: () => ({
     rpc: async (nom: string, args?: { p_parts?: number }) => {
+      if (nom === 'sms_credit_refund') {
+        reserve += args?.p_parts ?? 0;
+        return { data: true, error: null };
+      }
       if (nom === 'sms_credit_consume') {
         const parts = args?.p_parts ?? 0;
         if (reserve >= parts) {
@@ -58,6 +64,7 @@ beforeEach(() => {
   quota = { included: 0, granted: 0, used: 0 };
   quotaErreur = null;
   reserve = 0;
+  refus = false;
 });
 
 const base = { schoolId: 'ecole-1', to: '+2250700000000', body: 'Bonjour', sender: 'TEST' };
@@ -66,6 +73,14 @@ describe('quota epuise', () => {
   beforeEach(() => {
     quota = { included: 10, granted: 0, used: 10 };
     reserve = 0;
+  });
+
+  it('rend le SMS à la réserve quand l’opérateur le refuse (0179)', async () => {
+    reserve = 5;
+    refus = true;
+    const r = await sendAndLog({ ...base, kind: 'ATTENDANCE' });
+    expect(r.ok).toBe(false);
+    expect(reserve).toBe(5);
   });
 
   it('prend dans la réserve de SMS achetés, valable jusqu’à épuisement (0157)', async () => {

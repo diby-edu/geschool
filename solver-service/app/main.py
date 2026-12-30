@@ -22,9 +22,12 @@ app = FastAPI(title="geschool solver", version=CONTRACT_VERSION)
 
 
 def _check_secret(provided: str | None) -> None:
-    # Si aucun secret n'est configure (dev local), on n'exige rien.
+    # Un secret oublie FERME le service au lieu de l'ouvrir. En developpement
+    # local seulement : SOLVER_ALLOW_NO_SECRET=1.
     if not SHARED_SECRET:
-        return
+        if os.environ.get("SOLVER_ALLOW_NO_SECRET") == "1":
+            return
+        raise HTTPException(status_code=503, detail="secret not configured")
     if not provided or not hmac.compare_digest(provided, SHARED_SECRET):
         raise HTTPException(status_code=401, detail="unauthorized")
 

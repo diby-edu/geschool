@@ -28,10 +28,43 @@
  * incrementer ce numero a chaque deploiement.
  */
 
-const CACHE_VERSION = 'v3';
+const CACHE_VERSION = 'v4';
 const RUNTIME_CACHE = `geschool-runtime-${CACHE_VERSION}`;
 const OFFLINE_URL = '/hors-ligne';
 const MAX_ENTRIES = 150;
+
+/**
+ * Une page gardee contient des donnees d'eleves : au-dela de 7 jours sans la
+ * revoir en ligne, elle est effacee de l'appareil (telephone perdu, poste
+ * partage quitte sans se deconnecter).
+ */
+const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+const SAVED_AT = 'x-garde-le';
+
+/** Un fichier telecharge (export, sauvegarde de la base) n'a rien a faire ici. */
+function isKeepable(response) {
+  return response.ok && !/attachment/i.test(response.headers.get('Content-Disposition') || '');
+}
+
+function dated(response) {
+  const headers = new Headers(response.headers);
+  headers.set(SAVED_AT, String(Date.now()));
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
+
+function isExpired(response) {
+  const at = Number(response.headers.get(SAVED_AT));
+  return at > 0 && Date.now() - at > MAX_AGE_MS;
+}
+
+async function dropExpired() {
+  const cache = await caches.open(RUNTIME_CACHE);
+  for (const key of await cache.keys()) {
+    const response = await cache.match(key);
+    if (response && isExpired(response)) await cache.delete(key);
+  }
+}
+let lastSweep = 0;
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -97,14 +130,19 @@ self.addEventListener('fetch', (event) => {
       const cache = await caches.open(RUNTIME_CACHE);
       try {
         const response = await fetch(request);
-        if (response.ok) {
-          cache.put(request, response.clone());
+        if (isKeepable(response)) {
+          cache.put(request, dated(response.clone())).catch(() => {});
           trimCache(cache);
+        }
+        if (Date.now() - lastSweep > 60 * 60 * 1000) {
+          lastSweep = Date.now();
+          event.waitUntil(dropExpired());
         }
         return response;
       } catch {
         const cached = await cache.match(request);
-        if (cached) return cached;
+        if (cached && !isExpired(cached)) return cached;
+        if (cached) await cache.delete(request);
         if (request.mode === 'navigate') {
           const offline = await cache.match(OFFLINE_URL);
           if (offline) return offline;

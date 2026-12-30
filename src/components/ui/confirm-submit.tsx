@@ -24,21 +24,22 @@ export function ConfirmSubmit({
   /** Champs caches a transmettre a l'action (le marqueur de mise en route). */
   hidden?: Record<string, string> | undefined;
 }) {
-  const [state, formAction] = useActionState<FormState, FormData>(action, {});
+  const [state, formAction, pending] = useActionState<FormState, FormData>(action, {});
   return (
     <div className="space-y-2">
       {state.error ? <Alert tone="error">{state.error}</Alert> : null}
       <form
         action={formAction}
         onSubmit={(e) => {
-          if (!window.confirm(confirmMessage)) e.preventDefault();
+          // Déjà en cours : un double clic ne relance pas l'action.
+          if (pending || !window.confirm(confirmMessage)) e.preventDefault();
         }}
       >
         {hidden
           ? Object.entries(hidden).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)
           : null}
-        <Button type="submit" variant={variant} size="sm">
-          {label}
+        <Button type="submit" variant={variant} size="sm" disabled={pending} aria-busy={pending}>
+          {pending ? 'Un instant…' : label}
         </Button>
       </form>
     </div>

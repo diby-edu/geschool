@@ -26,6 +26,9 @@ next-env.d.ts
 *.jks
 *.keystore
 *.gsbak
+*.dump.enc
+*.tar.gz
+*.tar.gz.enc
 solver-service/.env
 *.pem
 *.key

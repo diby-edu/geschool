@@ -16,6 +16,7 @@ export const metadata: Metadata = {
   description:
     "Emploi du temps, notes, présences, bulletins et communication réunis dans un seul espace. Inscrivez votre établissement et profitez de 30 jours d'essai gratuit.",
   robots: { index: true, follow: true },
+  alternates: { canonical: '/' },
 };
 
 /**

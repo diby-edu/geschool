@@ -13,6 +13,7 @@ export const ALERT_CHECKS = [
   { key: 'db', label: 'Base de données presque pleine', urgent: false },
   { key: 'sms', label: 'Crédit SMS bas', urgent: false },
   { key: 'cert', label: 'Certificat HTTPS bientôt expiré', urgent: false },
+  { key: 'domain', label: 'Nom de domaine bientôt expiré (moins de 30 jours)', urgent: false },
   { key: 'errors', label: 'Beaucoup d’erreurs en une heure', urgent: false },
   { key: 'attack', label: 'Attaque probable (connexions ratées)', urgent: true },
 ] as const;
@@ -100,11 +101,15 @@ export type AlertInput = {
   lastBackupFailed: boolean;
   smsCredit: number | null;
   certDaysLeft: number | null;
+  domainDaysLeft: number | null;
   errorsLastHour: number | null;
   loginFailsLastHour: number | null;
 };
 
 export type AlertCondition = { key: AlertCheckKey; message: string; urgent: boolean };
+
+/** Un mois : le temps de retrouver ses accès chez le vendeur du domaine et de payer. */
+const DOMAIN_DAYS = 30;
 
 const URGENT = new Set<AlertCheckKey>(ALERT_CHECKS.filter((c) => c.urgent).map((c) => c.key));
 
@@ -140,6 +145,9 @@ export function evaluateAlerts(input: AlertInput, s: AlertSettings): AlertCondit
   if (input.dbPct !== null && input.dbPct >= t.dbPct) add('db', `Base de données à ${Math.round(input.dbPct)} % de la taille permise.`);
   if (input.smsCredit !== null && input.smsCredit < t.smsCredit) add('sms', `Crédit SMS bas : ${input.smsCredit} SMS restants.`);
   if (input.certDaysLeft !== null && input.certDaysLeft < t.certDays) add('cert', `Le certificat HTTPS expire dans ${Math.max(0, Math.floor(input.certDaysLeft))} jour(s).`);
+  if (input.domainDaysLeft !== null && input.domainDaysLeft < DOMAIN_DAYS) {
+    add('domain', input.domainDaysLeft < 0 ? 'Le nom de domaine a expiré : le renouveler tout de suite.' : `Le nom de domaine expire dans ${Math.floor(input.domainDaysLeft)} jour(s) : le renouveler.`);
+  }
   if (input.errorsLastHour !== null && input.errorsLastHour > t.errorsPerHour) add('errors', `${input.errorsLastHour} erreurs en une heure.`);
   if (input.loginFailsLastHour !== null && input.loginFailsLastHour > t.loginFailsPerHour) {
     add('attack', `${input.loginFailsLastHour} connexions ratées en une heure : attaque probable.`);

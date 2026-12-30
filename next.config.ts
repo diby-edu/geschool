@@ -7,11 +7,28 @@ const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
 /**
  * En-tetes de securite appliques a toutes les reponses.
  *
- * Content-Security-Policy n'est PAS defini ici : il sera ajoute au lot 3, une
- * fois connus les domaines reellement contactes (Supabase, Storage). Une CSP
- * posee trop tot est systematiquement desactivee au premier faux positif.
+ * Content-Security-Policy : seul notre site et notre projet Supabase (donnees,
+ * temps reel, photos) sont autorises. Un script etranger injecte dans une page ne
+ * peut donc ni se charger, ni envoyer des donnees ailleurs. « unsafe-inline » reste
+ * necessaire aux scripts que Next.js ecrit dans la page. En production seulement :
+ * le rechargement a chaud du developpement a besoin d'eval.
  */
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? '';
+const csp = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline'",
+  `img-src 'self' data: blob: ${supabaseUrl}`,
+  "font-src 'self' data:",
+  `connect-src 'self' ${supabaseUrl} ${supabaseUrl.replace(/^http/, 'ws')}`,
+  "worker-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "frame-ancestors 'none'",
+].join('; ');
+
 const securityHeaders = [
+  ...(process.env.NODE_ENV === 'production' && supabaseUrl ? [{ key: 'Content-Security-Policy', value: csp }] : []),
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'X-Frame-Options', value: 'DENY' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },

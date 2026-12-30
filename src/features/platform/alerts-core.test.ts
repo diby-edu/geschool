@@ -13,6 +13,7 @@ const calm: AlertInput = {
   lastBackupFailed: false,
   smsCredit: 4070,
   certDaysLeft: 88,
+  domainDaysLeft: 200,
   errorsLastHour: 0,
   loginFailsLastHour: 2,
 };
@@ -45,12 +46,14 @@ describe('evaluateAlerts', () => {
     expect(keys({ dbPct: 86 })).toEqual(['db']);
     expect(keys({ smsCredit: 120 })).toEqual(['sms']);
     expect(keys({ certDaysLeft: 9 })).toEqual(['cert']);
+    expect(keys({ domainDaysLeft: 29 })).toEqual(['domain']);
+    expect(keys({ domainDaysLeft: -2 })).toEqual(['domain']);
     expect(keys({ errorsLastHour: 50 })).toEqual(['errors']);
     expect(keys({ loginFailsLastHour: 300 })).toEqual(['attack']);
   });
 
   it('une mesure indisponible n’alerte jamais à elle seule', () => {
-    expect(keys({ memPct: null, diskPct: null, dbPct: null, smsCredit: null, certDaysLeft: null, errorsLastHour: null, loginFailsLastHour: null })).toEqual([]);
+    expect(keys({ memPct: null, diskPct: null, dbPct: null, smsCredit: null, domainDaysLeft: null, certDaysLeft: null, errorsLastHour: null, loginFailsLastHour: null })).toEqual([]);
   });
 
   it('une vérification décochée ne donne rien', () => {

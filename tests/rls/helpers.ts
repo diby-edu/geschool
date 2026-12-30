@@ -32,12 +32,15 @@ if (!DATABASE_URL) {
   throw new Error('DATABASE_URL manquant : les tests RLS ont besoin d une vraie base.');
 }
 
+/** Base jetable de la CI : sur la machine elle-même, sans HTTPS. */
+const LOCAL = ['127.0.0.1', 'localhost'].includes(new URL(DATABASE_URL).hostname);
+
 export type Db = pg.Client;
 
 export async function connect(): Promise<Db> {
   const client = new pg.Client({
     connectionString: DATABASE_URL,
-    ssl: dbSsl(),
+    ssl: LOCAL ? false : dbSsl(),
     application_name: 'geschool-rls-tests',
   });
   await client.connect();
@@ -365,6 +368,9 @@ export async function seedFixture(db: Db): Promise<Fixture> {
 export async function cleanupFixture(db: Db): Promise<void> {
   // Les cascades depuis schools emportent tout le contenu tenant ;
   // les comptes auth sont supprimes a part.
+  // Les paiements retiennent leur école (0179) : on les retire d'abord.
+  await db.query(`delete from payment_receipts where school_id in (select id from schools where slug like $1)`, [`${PREFIX}-%`]);
+  await db.query(`delete from payments where school_id in (select id from schools where slug like $1)`, [`${PREFIX}-%`]);
   await db.query(`delete from schools where slug like $1`, [`${PREFIX}-%`]);
   // Les droits plateforme du faux Super Admin : sans cela, chaque passage des
   // tests laissait une ligne « administrateur » sans compte (38 au 2026-10-25).

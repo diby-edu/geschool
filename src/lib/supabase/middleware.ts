@@ -29,7 +29,7 @@ function isPublicPath(pathname: string): boolean {
   // page, d'afficher la landing (visiteur anonyme) ou d'aiguiller (session
   // active). Correspondance exacte uniquement : ne rend public aucune page
   // sous /quoi-que-ce-soit.
-  if (pathname === '/') return true;
+  if (pathname === '/' || pathname === '/robots.txt' || pathname === '/sitemap.xml') return true;
   if (PUBLIC_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return true;
   // Page de connexion propre a un etablissement : /e/{slug}/login
   if (/^\/e\/[^/]+\/login$/.test(pathname)) return true;

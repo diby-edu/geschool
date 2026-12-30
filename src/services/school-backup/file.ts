@@ -34,13 +34,19 @@ export type BackupHeader = {
 
 export type BackupLine = { t: string; r: Record<string, unknown>[] };
 
-/** Clé de signature, tirée de la clé de service (jamais écrite nulle part). */
-function signingKey(): Buffer {
-  return crypto.createHmac('sha256', serverEnv().SUPABASE_SERVICE_ROLE_KEY).update('geschool-backup-v1').digest();
+/**
+ * Clés de signature, la meilleure d'abord. Avec BACKUP_ENCRYPTION_KEY, la signature
+ * ne dépend plus de la clé de service : changer celle-ci (conseillé après une fuite)
+ * ne rend plus les anciennes sauvegardes irrecevables. L'ancienne clé reste acceptée
+ * à la lecture, pour les fichiers déjà faits.
+ */
+function signingKeys(): Buffer[] {
+  const { BACKUP_ENCRYPTION_KEY: own, SUPABASE_SERVICE_ROLE_KEY: service } = serverEnv();
+  return [own, service].filter(Boolean).map((k) => crypto.createHmac('sha256', k).update('geschool-backup-v1').digest());
 }
 
-export function newSigner() {
-  const h = crypto.createHmac('sha256', signingKey());
+function signerWith(key: Buffer) {
+  const h = crypto.createHmac('sha256', key);
   return {
     line(text: string) {
       h.update(text);
@@ -49,6 +55,8 @@ export function newSigner() {
     digest: () => h.digest('hex'),
   };
 }
+
+export const newSigner = () => signerWith(signingKeys()[0]!);
 
 /** Sur le VPS : /var/www/geschool/school-backups/<école>. Ailleurs : le dossier temporaire. */
 export function schoolBackupDir(schoolId: string): string {
@@ -75,7 +83,7 @@ export type ReadResult =
  * à `onLines` (pour la remise). Sans `onLines`, vérifie seulement.
  */
 export async function readBackupFile(file: string, onLines?: (line: BackupLine) => Promise<void>): Promise<ReadResult> {
-  const signer = newSigner();
+  const signers = signingKeys().map(signerWith);
   let header: BackupHeader | undefined;
   let counts: Record<string, number> | undefined;
   let sig: string | undefined;
@@ -89,7 +97,7 @@ export async function readBackupFile(file: string, onLines?: (line: BackupLine) 
         sig = obj.sig;
         continue;
       }
-      signer.line(text);
+      for (const s of signers) s.line(text);
       if (!header) {
         if (obj.format !== BACKUP_FORMAT) return { ok: false, error: 'Ce fichier n’est pas une sauvegarde de l’application.' };
         if (Number(obj.version) > BACKUP_FORMAT_VERSION) return { ok: false, error: 'Sauvegarde faite par une version plus récente de l’application.' };
@@ -107,8 +115,12 @@ export async function readBackupFile(file: string, onLines?: (line: BackupLine) 
   }
   if (!header || !counts) return { ok: false, error: 'Fichier incomplet.', header };
   if (!sig) return { ok: false, error: 'Fichier sans signature : il ne vient pas de l’application.', header };
-  const expected = signer.digest();
-  if (sig.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) {
+  const given = Buffer.from(sig);
+  const genuine = signers.some((s) => {
+    const expected = Buffer.from(s.digest());
+    return given.length === expected.length && crypto.timingSafeEqual(given, expected);
+  });
+  if (!genuine) {
     return { ok: false, error: 'La signature ne correspond pas : le fichier a été modifié, ou il vient d’une autre installation.', header };
   }
   return { ok: true, header, counts };

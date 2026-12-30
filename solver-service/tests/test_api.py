@@ -25,6 +25,17 @@ def test_health_ok(client):
     assert body["pythonVersion"]
 
 
+def test_missing_secret_closes_the_service(monkeypatch):
+    monkeypatch.delenv("SOLVER_SHARED_SECRET", raising=False)
+    monkeypatch.delenv("SOLVER_ALLOW_NO_SECRET", raising=False)
+    from app import main
+
+    importlib.reload(main)
+    c = TestClient(main.app, raise_server_exceptions=False)
+    r = c.post("/solve", json={"requestId": "x", "slotCount": 4, "tasks": []})
+    assert r.status_code == 503
+
+
 def test_solve_requires_secret(client):
     r = client.post("/solve", json={"requestId": "x", "slotCount": 4, "tasks": []})
     assert r.status_code == 401

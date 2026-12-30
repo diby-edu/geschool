@@ -46,6 +46,20 @@ say() { printf '\n==> %s\n' "$1"; }
 [[ -d "$ART" ]] || { echo "Artefact absent : $ART — lancer 'pnpm build'." >&2; exit 1; }
 [[ -f "$ART/worker.js" ]] || { echo "worker.js absent — 'pnpm build' doit lancer build:worker." >&2; exit 1; }
 
+# On ne met en ligne que ce que GitHub a testé : même commit, tests réussis,
+# aucune modification en attente. En urgence : DEPLOY_SANS_CI=1.
+if [[ "${DEPLOY_SANS_CI:-}" != "1" ]]; then
+  if [[ -n "$(git status --porcelain --untracked-files=no)" ]]; then
+    echo "Des modifications ne sont pas enregistrées dans Git : elles n'ont pas été testées par la CI." >&2
+    exit 1
+  fi
+  CI_RESULT="$(gh run list --workflow ci.yml --commit "$(git rev-parse HEAD)" --limit 1 --json status,conclusion --jq '.[0] | .status + "/" + (.conclusion // "")')"
+  if [[ "$CI_RESULT" != "completed/success" ]]; then
+    echo "Tests GitHub de ce commit : ${CI_RESULT:-introuvables}. Attendre leur réussite avant de mettre en ligne." >&2
+    exit 1
+  fi
+fi
+
 # L'adresse publique est figée à la compilation : elle doit être celle du serveur.
 # Constaté le 29/12/2026 : compilée avec une ancienne adresse, la version en ligne
 # envoyait des liens de connexion (SMS) et des retours de paiement vers un site mort.
@@ -128,6 +142,13 @@ if [[ -n "\$EXTERNALS" ]]; then
       exit 1
     fi
   done
+fi
+
+# Compte dédié (scripts/serveur-compte-dedie.sh) : il lit le code sans pouvoir le
+# modifier, et n'écrit que dans ce cache.
+if [[ -f "\$APP_DIR/compte-dedie" ]]; then
+  mkdir -p .next/cache
+  chown -R geschool:geschool .next/cache
 fi
 
 PREVIOUS=""

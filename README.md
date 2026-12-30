@@ -3,8 +3,9 @@
 SaaS multi-tenant de gestion d'établissements scolaires. Plusieurs établissements
 indépendants partagent la même plateforme, avec une isolation stricte de leurs données.
 
-**État : lot 1 terminé** — socle technique en place. Le plan complet est dans
-[docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md).
+**État : en ligne, en phase de test** avant l'ouverture au public. Inscription des écoles, élèves,
+emploi du temps, appel, notes, bulletins, Espace Parent, SMS, facturation et administration de la
+plateforme sont en place.
 
 ---
 
@@ -42,7 +43,7 @@ Node 22+ et pnpm 11+ requis.
 | `pnpm typecheck` | TypeScript strict, sans émission |
 | `pnpm lint` | ESLint, tolérance zéro avertissement |
 | `pnpm test` | Tests unitaires (Vitest) |
-| `pnpm test:rls` | Tests d'isolation multi-tenant (lot 2) |
+| `pnpm test:rls` | Isolation entre écoles. **Jamais sur la base de production** : la CI le fait sur une base jetable |
 | `pnpm test:e2e` | Tests de bout en bout (Playwright) |
 | `pnpm db:migrate` | Applique les migrations SQL |
 | `pnpm db:status` | Liste les migrations sans rien appliquer |
@@ -52,7 +53,7 @@ Node 22+ et pnpm 11+ requis.
 ## Stack
 
 Next.js 16 · React 19 · TypeScript 5.9 strict · Tailwind 4 · Supabase (PostgreSQL + RLS +
-Auth + Storage) · Zod 4 · pg-boss · OR-Tools CP-SAT (service Python, lot 7) · Vitest ·
+Auth + Storage) · Zod 4 · pg-boss · OR-Tools CP-SAT (service Python) · Vitest ·
 Playwright
 
 ## Règles non négociables

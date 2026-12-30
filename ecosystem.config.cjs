@@ -14,14 +14,29 @@
 // dependent.
 const NODE_22 = '/root/.nvm/versions/node/v22.23.1/bin/node';
 
+// Compte dédié (scripts/serveur-compte-dedie.sh) : le programme tourne sous
+// « geschool », qui ne peut ni modifier le code ni lire les autres projets.
+// `setpriv` abandonne les droits de root puis DEVIENT node (même processus, donc
+// PM2 le suit normalement). Sans le fichier « compte-dedie », rien ne change.
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- fichier lu par PM2, en CommonJS
+const DEDIE = require('node:fs').existsSync('/var/www/geschool/compte-dedie');
+const lancer = (script, nodeArgs = []) =>
+  DEDIE
+    ? {
+        script: '/usr/bin/setpriv',
+        interpreter: 'none',
+        args: ['--reuid=geschool', '--regid=geschool', '--init-groups', '--no-new-privs', '/opt/geschool-node/bin/node', ...nodeArgs, script],
+      }
+    : { script, interpreter: NODE_22, ...(nodeArgs.length ? { interpreter_args: nodeArgs.join(' ') } : {}) };
+const COMPTE = DEDIE ? { HOME: '/var/lib/geschool', USER: 'geschool', LOGNAME: 'geschool' } : {};
+
 module.exports = {
   apps: [
     {
       name: 'geschool',
       // L'artefact `.next/standalone` est deploye DECOMPRESSE a la racine de
       // `current` (server.js, .next/, node_modules...) — cf. scripts/deploy.sh.
-      script: 'server.js',
-      interpreter: NODE_22,
+      ...lancer('server.js'),
       cwd: '/var/www/geschool/current',
 
       // Une seule instance. Le mode cluster est PROSCRIT ici : sur un vCPU
@@ -31,6 +46,7 @@ module.exports = {
 
       env: {
         NODE_ENV: 'production',
+        ...COMPTE,
         PORT: 3110,
         // Ecoute limitee a localhost : joignable uniquement via nginx
         HOSTNAME: '127.0.0.1',
@@ -56,9 +72,7 @@ module.exports = {
       // Worker compile en un seul fichier par esbuild (pnpm build:worker),
       // execute par Node avec chargement du .env.local (les secrets ne sont pas
       // dans l'env PM2). Aucune dependance a tsx en production.
-      script: 'worker.js',
-      interpreter: NODE_22,
-      interpreter_args: '--env-file=.env.local',
+      ...lancer('worker.js', ['--env-file=.env.local']),
       cwd: '/var/www/geschool/current',
 
       instances: 1,
@@ -66,6 +80,7 @@ module.exports = {
 
       env: {
         NODE_ENV: 'production',
+        ...COMPTE,
         WORKER_ENABLED: 'true',
         // Un seul vCPU : deux jobs simultanes suffisent, et jamais deux
         // generations d'emploi du temps (SOLVER_MAX_CONCURRENT_JOBS=1).

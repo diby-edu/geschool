@@ -78,13 +78,14 @@ export async function sendAndLog(input: SendSmsInput): Promise<SendSmsOutcome> {
   const cout = prix === null ? null : Math.round(prix * compte.parts * 100) / 100;
   const kind = input.kind ?? 'CREDENTIALS';
   const admin = createAdminClient('notifications.send');
+  let fromReserve = false;
 
   // Le quota AVANT l'envoi : une fois le message parti, l'operateur est paye.
   if (input.schoolId && !HORS_QUOTA.has(kind)) {
     const quota = await quotaDuSysteme(admin, input.schoolId);
     // Quota du mois épuisé : on prend dans la réserve de SMS achetés (0157),
     // valable jusqu'à épuisement. Elle ne baisse que si le SMS part ici.
-    const fromReserve =
+    fromReserve =
       !quotaAllows(quota, parts) &&
       Boolean((await admin.rpc('sms_credit_consume' as never, { p_school: input.schoolId, p_parts: parts } as never)).data);
     if (!quotaAllows(quota, parts) && !fromReserve) {
@@ -123,6 +124,11 @@ export async function sendAndLog(input: SendSmsInput): Promise<SendSmsOutcome> {
   }
 
   const resultat = await provider.send({ to: input.to, body: texte, reference });
+  // L'opérateur a refusé : un SMS acheté qui n'est pas parti retourne dans la réserve.
+  if (!resultat.ok && fromReserve) {
+    const { error: refund } = await admin.rpc('sms_credit_refund' as never, { p_school: input.schoolId, p_parts: parts } as never);
+    if (refund) console.error('[sms] réserve non recréditée :', refund.message);
+  }
 
   const ligne = {
     school_id: input.schoolId,
