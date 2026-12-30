@@ -145,6 +145,18 @@ describe('Perimetre parent', () => {
     expect(n).toBe(1);
   });
 
+  it("un parent qui n'a pas paye ne voit PAS les notes, meme publiees (0172)", async () => {
+    const setUntil = (days: number) =>
+      db.query('update student_parent_access set valid_until = current_date + $2::int where student_id = $1', [f.a.childStudentId, days]);
+    await setUntil(-2);
+    try {
+      const n = await countAs(db, f.a.parentUserId, 'select g.id from grades g where g.student_id = $1', [f.a.childStudentId]);
+      expect(n).toBe(0);
+    } finally {
+      await setUntil(30);
+    }
+  });
+
   it('un parent ne voit PAS les notes non publiees', async () => {
     const n = await countAs(db, f.a.parentUserId,
       'select g.id from grades g where g.assessment_id = $1 and g.student_id = $2',

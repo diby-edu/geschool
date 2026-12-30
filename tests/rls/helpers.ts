@@ -297,6 +297,12 @@ async function buildSchool(db: Db, tag: string): Promise<SchoolFixture> {
     [schoolId, childStudentId, guardianId],
   );
 
+  // L'Espace Parent est payant (0172) : cet enfant est debloque.
+  await db.query(
+    `insert into student_parent_access (school_id, student_id, valid_until) values ($1, $2, current_date + 30)`,
+    [schoolId, childStudentId],
+  );
+
   // --- Notation : de quoi tester les perimetres sur les notes ---
 
   const period = await db.query(

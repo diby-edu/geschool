@@ -161,6 +161,11 @@ export const NEVER: Record<string, string> = {
   usage_records: 'mesures d’usage (plateforme)',
   platform_requests: 'demandes à la plateforme',
   platform_request_messages: 'demandes à la plateforme',
+  sms_credit_balances: 'crédit SMS (plateforme)',
+  parent_portal_rules: 'tarif de l’Espace Parent (plateforme)',
+  student_parent_access: 'accès payés par les parents (plateforme)',
+  platform_notifications: 'notifications de la plateforme',
+  platform_notification_reads: 'notifications de la plateforme',
   school_backups: 'les sauvegardes elles-mêmes',
 };
 

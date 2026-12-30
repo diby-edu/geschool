@@ -43,6 +43,8 @@ const WRITE_BY_FUNCTION: Record<string, string> = {
   payment_receipts: 'app.issue_receipt (0102), lecture seule cote application',
   school_backups: 'serveur (client d administration, services/school-backup.ts), 0156',
   sms_credit_balances: 'public.sms_credit_consume / billing_settle_online (0157)',
+  student_parent_access: 'public.billing_settle_online (0172)',
+  platform_notifications: 'serveur (client d administration, services/notifications.ts), 0171',
   // Ecritures partielles : l'application n'utilise que les operations couvertes.
   average_completions: 'insert/delete directs (completion.ts), jamais update',
   grade_change_requests: 'insert/update directs (corrections.ts), jamais delete',
